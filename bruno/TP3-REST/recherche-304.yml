@@ -1,0 +1,24 @@
+info:
+  name: recherche-304
+  type: http
+
+http:
+  method: GET
+  url: https://data.geopf.fr/geocodage/search/?q=montpellier&limit=1
+  headers:
+    - name: If-None-Match
+      value: W/"1eb-mTm82aZaW7XkY0C447C4vpWLBWw"
+  params:
+    - name: q
+      value: montpellier
+      type: query
+    - name: limit
+      value: "1"
+      type: query
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
