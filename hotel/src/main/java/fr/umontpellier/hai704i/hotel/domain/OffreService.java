@@ -16,6 +16,14 @@ public class OffreService
 
     public List<Offre> chercher(String ville, LocalDate dateDebut, LocalDate dateFin, Integer nbPersonnes)
     {
+        if (nbPersonnes != null && nbPersonnes <= 0)
+        {
+            throw new ValidationMetierException("Le nombre de personnes doit etre superieur a 0.");
+        }
+        if (dateDebut != null && dateFin != null && dateDebut.isAfter(dateFin))
+        {
+            throw new ValidationMetierException("La date de debut doit etre avant la date de fin.");
+        }
         return repository.findAll(ville, dateDebut, dateFin, nbPersonnes);
     }
 

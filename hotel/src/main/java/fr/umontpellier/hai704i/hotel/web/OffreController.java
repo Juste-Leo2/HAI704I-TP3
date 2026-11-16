@@ -1,6 +1,7 @@
 package fr.umontpellier.hai704i.hotel.web;
 
 import fr.umontpellier.hai704i.hotel.domain.Offre;
+import fr.umontpellier.hai704i.hotel.domain.OffreIntrouvableException;
 import fr.umontpellier.hai704i.hotel.domain.OffreService;
 import java.io.IOException;
 import java.time.LocalDate;
@@ -46,14 +47,14 @@ public class OffreController
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<OffreDto> trouver(@PathVariable String id)
+    public OffreDto trouver(@PathVariable String id)
     {
         Offre offre = service.trouverParId(id);
         if (offre == null)
         {
-            return ResponseEntity.notFound().build();
+            throw new OffreIntrouvableException("L'offre " + id + " n'existe pas.");
         }
-        return ResponseEntity.ok(OffreDto.from(offre));
+        return OffreDto.from(offre);
     }
 
     @GetMapping(value = "/{id}/photo", produces = MediaType.IMAGE_PNG_VALUE)
@@ -62,13 +63,13 @@ public class OffreController
         Offre offre = service.trouverParId(id);
         if (offre == null)
         {
-            return ResponseEntity.notFound().build();
+            throw new OffreIntrouvableException("L'offre " + id + " n'existe pas.");
         }
 
         ClassPathResource fichier = new ClassPathResource("images/" + offre.photoNom());
         if (!fichier.exists())
         {
-            return ResponseEntity.notFound().build();
+            throw new OffreIntrouvableException("La photo de l'offre " + id + " est introuvable.");
         }
 
         byte[] bytes = fichier.getInputStream().readAllBytes();
