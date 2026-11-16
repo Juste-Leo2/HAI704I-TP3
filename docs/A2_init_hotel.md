@@ -9,3 +9,19 @@
 3. Vérifier la compilation et les tests initiaux dans le terminal :
 cd hotel && ./mvnw test
 
+resultat attendu:
+
+```bash
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 13.49 s -- in fr.umontpellier.hai704i.hotel.HotelApplicationTests
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  39.998 s
+[INFO] Finished at: 2026-11-16T08:55:30+01:00
+[INFO] ------------------------------------------------------------------------
+```

@@ -1,0 +1,83 @@
+package fr.umontpellier.hai704i.hotel.web;
+
+import fr.umontpellier.hai704i.hotel.domain.Offre;
+import fr.umontpellier.hai704i.hotel.domain.OffreService;
+import java.io.IOException;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/offres")
+public class OffreController
+{
+    private final OffreService service;
+
+    public OffreController(OffreService service)
+    {
+        this.service = service;
+    }
+
+    @GetMapping
+    public OffresResponseDto lister(
+        @RequestParam(required = false) String ville,
+        @RequestParam(required = false) LocalDate dateDebut,
+        @RequestParam(required = false) LocalDate dateFin,
+        @RequestParam(required = false) Integer nbPersonnes
+    )
+    {
+        List<Offre> offres = service.chercher(ville, dateDebut, dateFin, nbPersonnes);
+        List<OffreDto> dtos = new ArrayList<>();
+
+        for (int i = 0; i < offres.size(); i++)
+        {
+            dtos.add(OffreDto.from(offres.get(i)));
+        }
+
+        return new OffresResponseDto(dtos);
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<OffreDto> trouver(@PathVariable String id)
+    {
+        Offre offre = service.trouverParId(id);
+        if (offre == null)
+        {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(OffreDto.from(offre));
+    }
+
+    @GetMapping(value = "/{id}/photo", produces = MediaType.IMAGE_PNG_VALUE)
+    public ResponseEntity<byte[]> photo(@PathVariable String id) throws IOException
+    {
+        Offre offre = service.trouverParId(id);
+        if (offre == null)
+        {
+            return ResponseEntity.notFound().build();
+        }
+
+        ClassPathResource fichier = new ClassPathResource("images/" + offre.photoNom());
+        if (!fichier.exists())
+        {
+            return ResponseEntity.notFound().build();
+        }
+
+        byte[] bytes = fichier.getInputStream().readAllBytes();
+        String etag = "\"" + offre.id() + "-" + bytes.length + "\"";
+
+        return ResponseEntity.ok()
+            .contentType(MediaType.IMAGE_PNG)
+            .contentLength(bytes.length)
+            .eTag(etag)
+            .body(bytes);
+    }
+}
