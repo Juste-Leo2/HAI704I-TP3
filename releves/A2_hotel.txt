@@ -1,0 +1,59 @@
+A2.1 : 200 OK
+curl -i "http://localhost:8081/api/v1/offres"
+
+HTTP/1.1 200 
+Content-Type: application/json
+Content-Length: 524
+Date: Sun, 29 Nov 2026 15:29:33 GMT
+
+{"offres":[{"id":"1","nomHotel":"Hotel du Parc","ville":"Montpellier","dateDebut":"2026-12-01","dateFin":"2026-12-05","nbPersonnes":2,"prix":120.0,"photoUrl":"/api/v1/offres/1/photo"},{"id":"2","nomHotel":"Hotel du Parc","ville":"Montpellier","dateDebut":"2026-12-01","dateFin":"2026-12-10","nbPersonnes":4,"prix":210.0,"photoUrl":"/api/v1/offres/2/photo"},{"id":"3","nomHotel":"Hotel du Parc","ville":"Paris","dateDebut":"2026-12-03","dateFin":"2026-12-08","nbPersonnes":1,"prix":95.0,"photoUrl":"/api/v1/offres/3/photo"}]}
+
+A2.1 : 200 OK
+curl -i "http://localhost:8081/api/v1/offres?ville=Montpellier&nbPersonnes=3"
+
+HTTP/1.1 200 
+Content-Type: application/json
+Content-Length: 185
+Date: Sun, 29 Nov 2026 15:29:33 GMT
+
+{"offres":[{"id":"2","nomHotel":"Hotel du Parc","ville":"Montpellier","dateDebut":"2026-12-01","dateFin":"2026-12-10","nbPersonnes":4,"prix":210.0,"photoUrl":"/api/v1/offres/2/photo"}]}
+
+A2.1 : 200 OK
+curl -i "http://localhost:8081/api/v1/offres/1"
+
+HTTP/1.1 200 
+Content-Type: application/json
+Content-Length: 172
+Date: Sun, 29 Nov 2026 15:29:33 GMT
+
+{"id":"1","nomHotel":"Hotel du Parc","ville":"Montpellier","dateDebut":"2026-12-01","dateFin":"2026-12-05","nbPersonnes":2,"prix":120.0,"photoUrl":"/api/v1/offres/1/photo"}
+
+A2.1 : 404 Not Found
+curl -i "http://localhost:8081/api/v1/offres/999"
+
+HTTP/1.1 404 
+Content-Type: application/problem+json
+Transfer-Encoding: chunked
+Date: Sun, 29 Nov 2026 15:29:33 GMT
+
+{"detail":"L'offre 999 n'existe pas.","instance":"/api/v1/offres/999","status":404,"title":"Ressource introuvable","type":"https://hotel.local/errors/not-found"}
+
+A2.2 : 200 OK
+curl -i -o /dev/null "http://localhost:8081/api/v1/offres/1/photo"
+
+HTTP/1.1 200 
+ETag: "1-179"
+Content-Type: image/png
+Content-Length: 179
+Date: Sun, 29 Nov 2026 15:29:33 GMT
+
+A2.2 : 406 Not Acceptable
+curl -i -H "Accept: application/json" "http://localhost:8081/api/v1/offres/1/photo"
+
+HTTP/1.1 406 
+Accept: image/png
+Content-Type: application/problem+json
+Transfer-Encoding: chunked
+Date: Sun, 29 Nov 2026 15:29:33 GMT
+
+{"detail":"Acceptable representations: [image/png].","instance":"/api/v1/offres/1/photo","status":406,"title":"Not Acceptable"}

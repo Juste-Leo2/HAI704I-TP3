@@ -1,99 +1,167 @@
-# HAI704I - TP 3 : Services web REST
+# HAI704I - TP 3 : Services web REST (Système de réservation d'hôtels)
 
-Université de Montpellier - Master 1 Informatique (Parcours ICO)  
-UE HAI704I : Architectures Logicielles Distribuées  
-Enseignant responsable : Bachar Rima  
-Auteur : Léonard ADAMO  
-Numéro étudiant : 22517746  
-Dépôt GitHub : https://github.com/Juste-Leo2/HAI704I-TP3
+**Université de Montpellier** - Master 1 Informatique (Parcours ICO)  
+**UE HAI704I** : Architectures Logicielles Distribuées  
+**Enseignant responsable** : Bachar Rima  
+**Auteur** : Léonard ADAMO  
+**Numéro étudiant** : 22517746  
+**Dépôt GitHub** : [https://github.com/Juste-Leo2/HAI704I-TP3](https://github.com/Juste-Leo2/HAI704I-TP3)
 
 ---
 
 ## 1. Introduction
 
-Ce projet implémente un système distribué de réservation d'hôtels basé sur l'architecture REST sur HTTP, découpé en trois niveaux indépendants : hôtels, agences de voyage et comparateur.
+Pour le moment, ce TP est en cours de construction (**arrêté à l'étape A3**).  
+Il implémente un système distribué de réservation d'hôtels basé sur l'architecture **REST sur HTTP**, découpé en trois processus indépendants : `hotel` (API REST fournisseur), `agence` (API REST intermédiaire) et `comparateur` (client CLI).
 
 ---
 
-## A0 - Mise en route : Consommer une API publique à la main
+## A0 - Mise en route : consommer une API publique à la main
 
-### A0.1 — API Publique IGN (Géocodage)
+### A0.1 & A0.2 — Échanges en ligne de commande (`curl`)
 
-| Capture | Observation rapide |
-| :--- | :--- |
-| ![curl -i](docs/A0_1curl-i.png) | Appel nominal (200 OK) : Réception du code de statut HTTP/2 200, des en-têtes (notamment l'ETag W/"1eb-...") et du corps GeoJSON pour la recherche de Montpellier. |
-| ![curl -v 1](docs/A0_1curl-v1.png)<br>![curl -v 2](docs/A0_1curl-v2.png) | Inspection client (curl -v) : Visualisation des étapes de connexion TLS et des en-têtes envoyés par le client (notamment Accept: */* et le User-Agent). |
-| ![curl -i sans q](docs/A0_1_curl-i_wq.png) | Absence de paramètre obligatoire (400 Bad Request) : Le serveur refuse la requête et indique précisément l'élément manquant dans le corps JSON (q: required param) au lieu d'un message générique. |
-| ![curl conditionnel 304](docs/A0_1curl-i-etag.png) | Requête conditionnelle (304 Not Modified) : En renvoyant l'ETag via le header If-None-Match, le serveur confirme que la ressource n'a pas changé. Aucun corps n'est renvoyé (gain de bande passante). |
+Les commandes et relevés HTTP complets sont archivés dans [releves/A0_echanges.txt](releves/A0_echanges.txt) :
 
----
-
-### A0.2 — Observer le protocole (GitHub & Httpbingo)
-
-| Capture | Observation rapide |
-| :--- | :--- |
-| ![GitHub info](docs/A0_2curl-i1.png) | Inspection GitHub (200 OK) : Présence du Cache-Control (public, max-age=60), de l'ETag et des compteurs de rate limit (x-ratelimit-remaining: 0). |
-| ![GitHub 304](docs/A0_2curl-i-304.png) | Rejeu conditionnel GitHub (304 Not Modified) : Réponse 304 sans corps grâce au header If-None-Match. |
-| ![GitHub 404](docs/A0_2curl-i-inconnu.png) | Ressource inexistante (404 Not Found) : Retour du statut 404 avec un corps JSON explicatif guidant le client (message: Not Found et lien vers la documentation). |
-| ![GET](docs/A0_2curl-sGET.png)<br>![POST](docs/A0_2curl-sPOST.png)<br>![PUT](docs/A0_2curl-sPUT.png)<br>![PATCH](docs/A0_2curl-sPATCH.png)<br>![DELETE](docs/A0_2curl-sDELETE.png) | Les 5 méthodes HTTP sur httpbingo.org : Vérification en miroir de ce que curl émet pour chaque verbe HTTP (GET, POST, PUT, PATCH, DELETE) ainsi que les en-têtes et le corps transmis. |
-| ![Codes d'erreur](docs/A0_2curl-i-409-422-503.png) | Codes d'erreur délibérés : Observation des statuts 409 Conflict, 422 Unprocessable Entity et 503 Service Unavailable. |
-
----
+- **A0.1 — IGN Géoplateforme (`data.geopf.fr`)** :
+  - Appel nominal `GET` (`200 OK`, `ETag`, corps GeoJSON) et inspection client (`curl -v` montrant `Accept: */*`).
+  - Paramètre `q` manquant -> `400 Bad Request` avec détail du champ requis.
+  - Requête conditionnelle `If-None-Match` -> `304 Not Modified` sans corps.
+- **A0.2 — Protocole (`api.github.com` & `httpbingo.org`)** :
+  - En-têtes `ETag`, `Cache-Control`, `X-RateLimit-*`, rejeu `304 Not Modified`, et `404 Not Found` sur dépôt inexistant.
+  - Les 5 verbes HTTP (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) et codes d'erreur délibérés (`409`, `422`, `503`).
 
 ### A0.3 — Le même échange en graphique (Bruno)
 
 | Capture | Observation rapide |
 | :--- | :--- |
-| ![Bruno Recherche](docs/A0_3recherche.png) | 200 OK dans l'UI : Correspondance visuelle avec curl -i : méthode GET, URL, paramètres q et limit dans l'onglet Params, statut vert 200 OK (204ms) et rendu du JSON. |
-| ![Bruno 304](docs/A0_3-304.png) | 304 Not Modified dans l'UI : Ajout du header de requête If-None-Match dans l'onglet Headers. Le statut passe à 304 Not Modified avec une taille de réponse de 0B. |
-| ![Bruno 404](docs/A0_3_404.png) | 404 Not Found dans l'UI : Requête sur le dépôt inexistant affichant le statut rouge 404 Not Found et le corps JSON d'erreur. |
+| ![Bruno Recherche](docs/A0_3recherche.png) | `200 OK` dans Bruno : méthode, URL, paramètres (`q`, `limit`) et corps JSON. |
+| ![Bruno 304](docs/A0_3-304.png) | `304 Not Modified` avec le header `If-None-Match` (corps `0B`). |
+| ![Bruno 404](docs/A0_3_404.png) | `404 Not Found` sur dépôt inexistant. |
 
 ---
 
-## A1 - Du besoin aux ressources : Concevoir avant de coder
+## A1 - Du besoin aux ressources : concevoir avant de coder
 
-### 1. Rôles des composants
+*(Étape purement de conception, sans code ni capture.)*
 
-- Comparateur (CLI) : Client pur qui interroge les agences en HTTP.
-- Agence de voyage : Client des hôtels et serveur API REST pour le comparateur (applique sa marge).
-- Hôtel : Serveur API REST pur (catalogue d'offres, photos, réservations et persistance).
+### Architecture actuelle du dépôt (jusqu'à A3)
 
----
+```text
+HAI704I-TP3/
+├── contrat.md                                  # Spécification HTTP commune (API Hôtel / Agence)
+├── bruno/                                      # Collection Bruno (relevés A0)
+├── docs/                                       # Captures UI (Bruno, Spring Initializr) et guides
+├── releves/
+│   ├── A0_echanges.txt                         # Relevés curl A0 (IGN, GitHub, httpbingo)
+│   ├── A2_hotel.txt                            # Relevés curl A2 (offres, filtre, photo, 404, 406)
+│   └── A3_erreurs.txt                          # Relevés curl A3 (erreurs ProblemDetail)
+└── hotel/
+    ├── pom.xml                                 # Spring Boot 4.1.2 (webmvc, validation, data-jpa, h2)
+    └── src/main/java/fr/umontpellier/hai704i/hotel/
+        ├── HotelApplication.java
+        ├── domain/                             # Modèle métier & exceptions (aucun import Spring Web)
+        │   ├── Offre.java
+        │   ├── OffreRepository.java
+        │   ├── OffreService.java
+        │   ├── OffreIntrouvableException.java
+        │   ├── ValidationMetierException.java
+        │   └── ConflitException.java
+        ├── persistence/                        # Implémentation mémoire (avant JPA/H2 en A8)
+        │   └── InMemoryOffreRepository.java
+        └── web/                                # Adaptateur REST, DTOs et gestion d'erreurs
+            ├── OffreController.java
+            ├── OffreDto.java
+            ├── OffresResponseDto.java
+            └── GlobalExceptionHandler.java
+```
 
-### 2. Conception de l'API de l'Hôtel (Serveur fournisseur)
+### 1. Conception de l'API (Hôtel & Agence)
 
-Chaque instance d'hôtel est un processus distinct écoutant sur son propre port. Les URI sont préfixées par /api/v1.
+- **Comparateur (CLI)** : client pur qui interroge les agences en HTTP.
+- **Agence de voyage** : cliente des hôtels et serveur REST pour le comparateur (applique sa marge, IDs composites `hotelId:offreId`).
+- **Hôtel** : serveur REST fournisseur (offres, photos, réservations). Détail complet des JSON dans [contrat.md](contrat.md).
 
-| Ressource / URI | Méthode | Sûre | Idempotente | Codes HTTP (Succès / Échecs) | Description métier |
+**API de l'Hôtel (préfixe `/api/v1`) :**
+
+| Ressource / URI | Méthode | Sûre | Idempotente | Codes HTTP | Rôle |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| /api/v1/offres | GET | Oui | Oui | 200 OK<br>400, 422 | Liste les offres disponibles sous une enveloppe JSON. Filtrable par ville, dateDebut, dateFin, nbPersonnes. |
-| /api/v1/offres/{id} | GET | Oui | Oui | 200 OK<br>404 Not Found | Consulte le détail d'une offre unitaire. |
-| /api/v1/offres/{id}/photo | GET | Oui | Oui | 200 OK, 304 Not Modified<br>404, 406 Not Acceptable | Sous-ressource binaire (image/jpeg ou image/png) avec ETag et Content-Length. Refus 406 si Accept: application/json. |
-| /api/v1/reservations | POST | Non | Oui* | 201 Created (avec Location), 200 OK<br>400, 401, 404, 409, 422 | Crée une réservation. Authentification de l'agence requise via header (401 + WWW-Authenticate). Idempotence assurée via header (Idempotency-Key) : rejeu sans duplication renvoyant 200 OK. Conflit si déjà réservée (409). |
-| /api/v1/reservations/{id} | GET | Oui | Oui | 200 OK, 304 Not Modified<br>401, 404 Not Found | Consulte une réservation existante avec son ETag. |
-| /api/v1/reservations/{id} | PUT | Non | Oui | 200 OK<br>400, 401, 404, 412 Precondition Failed | Modification conditionnelle d'une réservation avec If-Match: ETag. Refus 412 si périmé. |
-| /api/v1/reservations/{id} | DELETE | Non | Oui | 204 No Content ou 200 OK<br>401, 404 Not Found | Annule une réservation existante de manière idempotente. |
+| `/api/v1/offres` | `GET` | Oui | Oui | `200`, `400`, `422` | Liste filtrable (`ville`, `dateDebut`, `dateFin`, `nbPersonnes`) sous enveloppe JSON. |
+| `/api/v1/offres/{id}` | `GET` | Oui | Oui | `200`, `404` | Détail d'une offre (expose `photoUrl`, masque `photoNom` interne). |
+| `/api/v1/offres/{id}/photo` | `GET` | Oui | Oui | `200`, `304`, `404`, `406` | Image binaire (`image/png`) avec `Content-Length` et `ETag`. |
+| `/api/v1/reservations` | `POST` | Non | Oui* | `201`, `200`, `400`, `401`, `404`, `409`, `422` | Création authentifiée (`X-Agency-Id` / `X-Agency-Secret`) + `Idempotency-Key`. |
+| `/api/v1/reservations/{id}` | `GET` | Oui | Oui | `200`, `304`, `401`, `404` | Consultation d'une réservation avec `ETag`. |
+| `/api/v1/reservations/{id}` | `PUT` | Non | Oui | `200`, `400`, `401`, `404`, `412` | Modification conditionnelle via `If-Match`. |
+| `/api/v1/reservations/{id}` | `DELETE` | Non | Oui | `204` / `200`, `401`, `404` | Annulation idempotente. |
 
-* L'idempotence du POST est garantie au niveau applicatif par le mécanisme de clé d'idempotence (Idempotency-Key).
+*\*L'idempotence du `POST` est assurée applicativement via `Idempotency-Key`.*
 
----
+### 2. Anti-modèle RPC (`POST /chercherOffres`, `POST /reserverChambre`, `POST /annulerReservation`)
 
-### 3. Conception de l'API de l'Agence de voyage (Intermédiaire)
-
-L'agence agit en tant que serveur API pour le comparateur tout en étant cliente des hôtels :
-
-| Ressource / URI | Méthode | Sûre | Idempotente | Codes HTTP (Succès / Échecs) | Description métier |
-| :--- | :---: | :---: | :---: | :---: | :--- |
-| /api/v1/offres | GET | Oui | Oui | 200 OK, 502 Bad Gateway<br>400, 422 | Interroge les hôtels partenaires, applique sa marge financière sur les prix et fusionne les offres. En cas de panne d'un hôtel, retourne les offres disponibles et la liste des hôtels défaillants. |
-| /api/v1/offres/{idComposite} | GET | Oui | Oui | 200 OK<br>404 Not Found | Consulte le détail d'une offre agence avec ID composite (pour éviter les collisions d'IDs entre hôtels différents). |
-| /api/v1/reservations | POST | Non | Oui* | 201 Created, 200 OK<br>400, 404, 409, 502 | Transmet la réservation à l'hôtel adéquat et propage la clé d'idempotence. |
-| /api/v1/reservations/{idComposite} | GET | Oui | Oui | 200 OK<br>404, 502 | Retrouve la réservation auprès de l'hôtel partenaire concerné. |
+Utiliser `POST` avec des verbes d'action fait perdre les propriétés natives d'HTTP :
+- **Cache et intermédiaires** : `POST` n'est pas sûr, les proxies/navigateurs ne peuvent pas mettre en cache une recherche.
+- **Signets / partage** : sans URI de ressource (`GET /offres?...`), impossible de mettre en favori ou de pointer directement vers une offre/réservation.
+- **Rejeu sans risque** : `POST` n'est pas idempotent par nature, un rejeu réseau risque de réserver deux fois.
+- **Quand `POST` reste pertinent** : pour créer une ressource dans une collection (`POST /reservations`) ou déclencher un traitement non idempotent sans ressource naturelle (ex. déclenchement d'un paiement ou d'un calcul ponctuel).
 
 ---
 
-### 4. Le Comparateur (Client final CLI)
+## A2 - L'API de l'hôtel : lecture, et une photo
 
-Le comparateur n'expose aucune API REST. Il s'agit d'un programme console (CLI) qui :
-- Interroge plusieurs agences en parallèle via des requêtes HTTP GET et POST.
-- Agrège et ordonne les offres (par prix croissant).
-- Guide interactivement l'utilisateur pour effectuer et retrouver ses réservations.
+### A2.1 — Initialisation et lecture des offres
+
+- Projet généré avec Spring Boot `4.1.2` et Java `17` (voir [docs/A2_init_hotel.md](docs/A2_init_hotel.md)).
+- Séparation nette en 3 couches :
+  - `web` (`OffreController`, `OffreDto`, `OffresResponseDto`) : expose l'enveloppe JSON `{ "offres": [...] }` et les filtres sur `GET /api/v1/offres`, ainsi que `GET /api/v1/offres/{id}`.
+  - `domain` (`Offre`, `OffreService`, `OffreRepository`) : règles métier et filtrage, sans dépendance HTTP.
+  - `persistence` (`InMemoryOffreRepository`) : stockage en mémoire initial.
+- Le champ interne `photoNom` reste dans `Offre` et n'est jamais exposé : `OffreDto` publie uniquement le lien `photoUrl` (`/api/v1/offres/{id}/photo`).
+
+Initialisation Spring Initializr : ![Configuration Spring Initializr](docs/StartSpring.png)
+
+Lancement du serveur :
+```powershell
+cd hotel
+.\mvnw.cmd spring-boot:run
+```
+
+### A2.2 — La photo de la chambre et vérification `curl`
+
+- Sous-ressource `GET /api/v1/offres/{id}/photo` : renvoie les octets PNG avec `Content-Type: image/png`, `Content-Length: 179` et `ETag: "1-179"`.
+- Avec `Accept: application/json`, Spring renvoie `406 Not Acceptable` car le contrôleur déclare `produces = MediaType.IMAGE_PNG_VALUE`.
+
+Commandes de vérification (voir le guide [docs/tuto_hotel.md](docs/tuto_hotel.md) et le relevé complet dans [releves/A2_hotel.txt](releves/A2_hotel.txt)) :
+```powershell
+curl.exe -i "http://localhost:8081/api/v1/offres"
+curl.exe -i "http://localhost:8081/api/v1/offres?ville=Montpellier&nbPersonnes=3"
+curl.exe -i "http://localhost:8081/api/v1/offres/1"
+curl.exe -i "http://localhost:8081/api/v1/offres/999"
+curl.exe -i -o NUL "http://localhost:8081/api/v1/offres/1/photo"
+curl.exe -i -H "Accept: application/json" "http://localhost:8081/api/v1/offres/1/photo"
+```
+
+---
+
+## A3 - Quand l'hôtel refuse : la sémantique HTTP des erreurs
+
+Centralisation des erreurs dans `GlobalExceptionHandler` (`@RestControllerAdvice` étendant `ResponseEntityExceptionHandler`) au format **RFC 9457** (`application/problem+json` avec `type`, `title`, `status`, `detail`, `instance`) :
+
+- **`400 Bad Request`** (`MethodArgumentTypeMismatchException`) : paramètre syntaxiquement invalide (`nbPersonnes=abc`).
+- **`404 Not Found`** (`OffreIntrouvableException`) : ressource absente (`/api/v1/offres/999`).
+- **`405 Method Not Allowed`** (géré par `ResponseEntityExceptionHandler`) : verbe non supporté (`DELETE /api/v1/offres`), avec en-tête automatique `Allow: GET`.
+- **`422 Unprocessable Entity`** (`ValidationMetierException` / `MethodArgumentNotValidException`) : requête syntaxiquement valide mais métier invalide (`nbPersonnes <= 0` ou `dateDebut > dateFin`).
+- **`409 Conflict`** (`ConflitException`) : prêt dans le handler pour les conflits d'état (réservations A5).
+
+Commandes et réponses HTTP complètes archivées dans [releves/A3_erreurs.txt](releves/A3_erreurs.txt) :
+```powershell
+curl.exe -i "http://localhost:8081/api/v1/offres?nbPersonnes=abc"
+curl.exe -i "http://localhost:8081/api/v1/offres/999"
+curl.exe -i -X DELETE "http://localhost:8081/api/v1/offres"
+curl.exe -i "http://localhost:8081/api/v1/offres?nbPersonnes=0"
+curl.exe -i "http://localhost:8081/api/v1/offres?dateDebut=2026-12-10&dateFin=2026-12-01"
+```
+
+---
+
+## Licence
+
+Ce projet est distribué sous licence **Apache 2.0**. Consultez le fichier [LICENSE](LICENSE) pour plus de détails.

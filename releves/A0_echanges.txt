@@ -1,0 +1,473 @@
+A0.1 : 200 OK (IGN)
+curl -i "https://data.geopf.fr/geocodage/search/?q=montpellier&limit=1"
+
+HTTP/1.1 200 OK
+date: Sun, 29 Nov 2026 15:29:49 GMT
+content-type: application/json; charset=utf-8
+content-length: 491
+x-ratelimit-limit-second: 1
+ratelimit-limit: 50
+vary: Origin
+etag: W/"1eb-mTm82aZaW7XkY0C447C4vpWLBWw"
+strict-transport-security: max-age=31536000; includeSubDomains
+access-control-allow-origin: *
+access-control-allow-credentials: true
+access-control-allow-methods: GET, PUT, POST, DELETE, PATCH, OPTIONS
+access-control-allow-headers: DNT,Keep-Alive,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range,Authorization,Content-Disposition,Content-Length,X-Community
+access-control-max-age: 1728000
+x-iplb-request-id: 2542EFC0:1B07_91EFC1E7:01BB_6B0C44ED_3F33B289:253CE7
+x-iplb-instance: 61217
+
+{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[3.87048,43.610476]},"properties":{"label":"Montpellier","score":0.9615745454545455,"id":"34172","type":"municipality","name":"Montpellier","postcode":"34000","citycode":"34172","x":770293.65,"y":6279434.57,"population":310240,"city":"Montpellier","context":"34, Hérault, Occitanie","importance":0.57732,"depcode":"34","municipality":"Montpellier","_type":"address"}}],"query":"montpellier"}
+
+A0.1 : 200 OK (IGN, curl -v)
+curl -v "https://data.geopf.fr/geocodage/search/?q=montpellier&limit=1"
+
+* Host data.geopf.fr:443 was resolved.
+* IPv6: (none)
+* IPv4: 145.239.193.231
+*   Trying 145.239.193.231:443...
+* schannel: disabled automatic use of client certificate
+* ALPN: curl offers http/1.1
+* ALPN: server accepted http/1.1
+* Established connection to data.geopf.fr (145.239.193.231 port 443) from 192.168.1.39 port 2794 
+* using HTTP/1.x
+> GET /geocodage/search/?q=montpellier&limit=1 HTTP/1.1
+
+> Host: data.geopf.fr
+
+> User-Agent: curl/8.22.0
+
+> Accept: */*
+
+> 
+
+* Request completely sent off
+* schannel: remote party requests renegotiation
+* schannel: renegotiating SSL/TLS connection
+* schannel: SSL/TLS connection renegotiated
+* schannel: remote party requests renegotiation
+* schannel: renegotiating SSL/TLS connection
+* schannel: SSL/TLS connection renegotiated
+< HTTP/1.1 200 OK
+
+< date: Sun, 29 Nov 2026 15:29:49 GMT
+
+< content-type: application/json; charset=utf-8
+
+< content-length: 491
+
+< x-ratelimit-limit-second: 1
+
+< ratelimit-limit: 50
+
+< vary: Origin
+
+< etag: W/"1eb-mTm82aZaW7XkY0C447C4vpWLBWw"
+
+< strict-transport-security: max-age=31536000; includeSubDomains
+
+< access-control-allow-origin: *
+
+< access-control-allow-credentials: true
+
+< access-control-allow-methods: GET, PUT, POST, DELETE, PATCH, OPTIONS
+
+< access-control-allow-headers: DNT,Keep-Alive,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range,Authorization,Content-Disposition,Content-Length,X-Community
+
+< access-control-max-age: 1728000
+
+< x-iplb-request-id: 2542EFC0:1896_91EFC1E7:01BB_6B0C44ED_3F22CCBA:2C6F24
+
+< x-iplb-instance: 61218
+
+< 
+
+{ [491 bytes data]
+* Connection #0 to host data.geopf.fr:443 left intact
+{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[3.87048,43.610476]},"properties":{"label":"Montpellier","score":0.9615745454545455,"id":"34172","type":"municipality","name":"Montpellier","postcode":"34000","citycode":"34172","x":770293.65,"y":6279434.57,"population":310240,"city":"Montpellier","context":"34, Hérault, Occitanie","importance":0.57732,"depcode":"34","municipality":"Montpellier","_type":"address"}}],"query":"montpellier"}
+
+A0.1 : 400 Bad Request (IGN)
+curl -i "https://data.geopf.fr/geocodage/search/?limit=1"
+
+HTTP/1.1 400 Bad Request
+date: Sun, 29 Nov 2026 15:29:50 GMT
+content-type: application/json; charset=utf-8
+content-length: 76
+x-ratelimit-limit-second: 1
+ratelimit-limit: 50
+vary: Origin
+etag: W/"4c-RCPcfKnX/Y3wDALsixZTqsDBH+U"
+strict-transport-security: max-age=31536000; includeSubDomains
+access-control-allow-origin: *
+access-control-allow-credentials: true
+access-control-allow-methods: GET, PUT, POST, DELETE, PATCH, OPTIONS
+access-control-allow-headers: DNT,Keep-Alive,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range,Authorization,Content-Disposition,Content-Length,X-Community
+access-control-max-age: 1728000
+x-iplb-request-id: 2542EFC0:1B43_91EFC1E7:01BB_6B0C44EE_3F22CFCB:2C6F24
+x-iplb-instance: 61218
+
+{"code":400,"message":"Failed parsing query","detail":["q: required param"]}
+
+A0.1 : 304 Not Modified (IGN)
+curl -i -H "If-None-Match: W/"1eb-mTm82aZaW7XkY0C447C4vpWLBWw"" "https://data.geopf.fr/geocodage/search/?q=montpellier&limit=1"
+
+HTTP/1.1 304 Not Modified
+date: Sun, 29 Nov 2026 15:29:50 GMT
+x-ratelimit-limit-second: 1
+ratelimit-limit: 50
+vary: Origin
+etag: W/"1eb-mTm82aZaW7XkY0C447C4vpWLBWw"
+strict-transport-security: max-age=31536000; includeSubDomains
+access-control-allow-origin: *
+access-control-allow-credentials: true
+access-control-allow-methods: GET, PUT, POST, DELETE, PATCH, OPTIONS
+access-control-allow-headers: DNT,Keep-Alive,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range,Authorization,Content-Disposition,Content-Length,X-Community
+access-control-max-age: 1728000
+x-iplb-request-id: 2542EFC0:1A20_91EFC1E7:01BB_6B0C44EE_3F33BBAC:253CE7
+x-iplb-instance: 61217
+
+A0.2 : 200 OK (GitHub)
+curl -i "https://api.github.com/repos/spring-projects/spring-boot"
+
+HTTP/1.1 200 OK
+Date: Sun, 29 Nov 2026 15:29:50 GMT
+Content-Type: application/json; charset=utf-8
+Cache-Control: public, max-age=60, s-maxage=60
+Vary: Accept,Accept-Encoding, Accept, X-Requested-With
+ETag: W/"eef06fee328d43f54821719f85873663698722e78071bb86fa10896fab78766b"
+Last-Modified: Sun, 29 Nov 2026 14:50:12 GMT
+X-GitHub-Media-Type: github.v3; format=json
+x-github-api-version-selected: 2022-11-28
+Access-Control-Expose-Headers: ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning
+Access-Control-Allow-Origin: *
+Strict-Transport-Security: max-age=31536000; includeSubdomains; preload
+X-Frame-Options: deny
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Referrer-Policy: origin-when-cross-origin, strict-origin-when-cross-origin
+Content-Security-Policy: default-src 'none'
+Server: github.com
+Accept-Ranges: bytes
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 59
+X-RateLimit-Used: 1
+X-RateLimit-Resource: core
+X-RateLimit-Reset: 1795969790
+Content-Length: 7602
+X-GitHub-Request-Id: 158B:0C84:EC8D23:1A61738:6B0C44EE
+x-github-edge-region: switzerlandnorth
+
+A0.2 : 304 Not Modified (GitHub)
+curl -i -H "If-None-Match: W/"eef06fee328d43f54821719f85873663698722e78071bb86fa10896fab78766b"" "https://api.github.com/repos/spring-projects/spring-boot"
+
+HTTP/1.1 304 Not Modified
+Date: Sun, 29 Nov 2026 15:29:50 GMT
+Content-Type: application/json; charset=utf-8
+Cache-Control: public, max-age=60, s-maxage=60
+Vary: Accept,Accept-Encoding, Accept, X-Requested-With
+ETag: W/"eef06fee328d43f54821719f85873663698722e78071bb86fa10896fab78766b"
+Last-Modified: Sun, 29 Nov 2026 14:50:12 GMT
+X-GitHub-Media-Type: github.v3; format=json
+x-github-api-version-selected: 2022-11-28
+Access-Control-Expose-Headers: ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning
+Access-Control-Allow-Origin: *
+Strict-Transport-Security: max-age=31536000; includeSubdomains; preload
+X-Frame-Options: deny
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Referrer-Policy: origin-when-cross-origin, strict-origin-when-cross-origin
+Content-Security-Policy: default-src 'none'
+Server: github.com
+Accept-Ranges: bytes
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 58
+X-RateLimit-Used: 2
+X-RateLimit-Resource: core
+X-RateLimit-Reset: 1795969790
+X-GitHub-Request-Id: 199E:6175D:1025FF6:1CE8DE0:6B0C44EF
+x-github-edge-region: switzerlandnorth
+
+A0.2 : 404 Not Found (GitHub)
+curl -i "https://api.github.com/repos/spring-projects/depot-inexistant-test"
+
+HTTP/1.1 404 Not Found
+Date: Sun, 29 Nov 2026 15:29:51 GMT
+Content-Type: application/json; charset=utf-8
+X-GitHub-Media-Type: github.v3; format=json
+x-github-api-version-selected: 2022-11-28
+Access-Control-Expose-Headers: ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning
+Access-Control-Allow-Origin: *
+Strict-Transport-Security: max-age=31536000; includeSubdomains; preload
+X-Frame-Options: deny
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Referrer-Policy: origin-when-cross-origin, strict-origin-when-cross-origin
+Content-Security-Policy: default-src 'none'
+Vary: Accept-Encoding, Accept, X-Requested-With
+Server: github.com
+X-RateLimit-Limit: 60
+X-RateLimit-Remaining: 57
+X-RateLimit-Used: 3
+X-RateLimit-Resource: core
+X-RateLimit-Reset: 1795969790
+Content-Length: 132
+X-GitHub-Request-Id: 1B43:3A5FCA:1038A00:1CFDAE5:6B0C44EF
+x-github-edge-region: switzerlandnorth
+
+{
+  "message": "Not Found",
+  "documentation_url": "https://docs.github.com/rest/repos/repos#get-a-repository",
+  "status": "404"
+}
+
+A0.2 : 200 OK GET (httpbingo)
+curl -s -X GET "https://httpbingo.org/get"
+
+{
+  "args": {},
+  "headers": {
+    "Accept": [
+      "*/*"
+    ],
+    "Host": [
+      "httpbingo.org"
+    ],
+    "User-Agent": [
+      "curl/8.22.0"
+    ],
+    "Via": [
+      "1.1 fly.io, 1.1 fly.io"
+    ],
+    "X-Forwarded-For": [
+      "37.66.239.192, 66.241.125.232"
+    ],
+    "X-Forwarded-Port": [
+      "443"
+    ],
+    "X-Forwarded-Proto": [
+      "https"
+    ],
+    "X-Forwarded-Ssl": [
+      "on"
+    ],
+    "X-Request-Start": [
+      "t=1795966191619949"
+    ]
+  },
+  "method": "GET",
+  "origin": "37.66.239.192",
+  "url": "https://httpbingo.org/get"
+}
+
+A0.2 : 200 OK POST (httpbingo)
+curl -s -X POST "https://httpbingo.org/post"
+
+{
+  "args": {},
+  "headers": {
+    "Accept": [
+      "*/*"
+    ],
+    "Host": [
+      "httpbingo.org"
+    ],
+    "User-Agent": [
+      "curl/8.22.0"
+    ],
+    "Via": [
+      "1.1 fly.io, 1.1 fly.io"
+    ],
+    "X-Forwarded-For": [
+      "37.66.239.192, 66.241.125.232"
+    ],
+    "X-Forwarded-Port": [
+      "443"
+    ],
+    "X-Forwarded-Proto": [
+      "https"
+    ],
+    "X-Forwarded-Ssl": [
+      "on"
+    ],
+    "X-Request-Start": [
+      "t=1795966191949222"
+    ]
+  },
+  "method": "POST",
+  "origin": "37.66.239.192",
+  "url": "https://httpbingo.org/post",
+  "data": "",
+  "files": {},
+  "form": {},
+  "json": null
+}
+
+A0.2 : 200 OK PUT (httpbingo)
+curl -s -X PUT "https://httpbingo.org/put"
+
+{
+  "args": {},
+  "headers": {
+    "Accept": [
+      "*/*"
+    ],
+    "Host": [
+      "httpbingo.org"
+    ],
+    "User-Agent": [
+      "curl/8.22.0"
+    ],
+    "Via": [
+      "1.1 fly.io, 1.1 fly.io"
+    ],
+    "X-Forwarded-For": [
+      "37.66.239.192, 66.241.125.232"
+    ],
+    "X-Forwarded-Port": [
+      "443"
+    ],
+    "X-Forwarded-Proto": [
+      "https"
+    ],
+    "X-Forwarded-Ssl": [
+      "on"
+    ],
+    "X-Request-Start": [
+      "t=1795966192273371"
+    ]
+  },
+  "method": "PUT",
+  "origin": "37.66.239.192",
+  "url": "https://httpbingo.org/put",
+  "data": "",
+  "files": {},
+  "form": {},
+  "json": null
+}
+
+A0.2 : 200 OK PATCH (httpbingo)
+curl -s -X PATCH "https://httpbingo.org/patch"
+
+{
+  "args": {},
+  "headers": {
+    "Accept": [
+      "*/*"
+    ],
+    "Host": [
+      "httpbingo.org"
+    ],
+    "User-Agent": [
+      "curl/8.22.0"
+    ],
+    "Via": [
+      "1.1 fly.io, 1.1 fly.io"
+    ],
+    "X-Forwarded-For": [
+      "37.66.239.192, 66.241.125.232"
+    ],
+    "X-Forwarded-Port": [
+      "443"
+    ],
+    "X-Forwarded-Proto": [
+      "https"
+    ],
+    "X-Forwarded-Ssl": [
+      "on"
+    ],
+    "X-Request-Start": [
+      "t=1795966192602261"
+    ]
+  },
+  "method": "PATCH",
+  "origin": "37.66.239.192",
+  "url": "https://httpbingo.org/patch",
+  "data": "",
+  "files": {},
+  "form": {},
+  "json": null
+}
+
+A0.2 : 200 OK DELETE (httpbingo)
+curl -s -X DELETE "https://httpbingo.org/delete"
+
+{
+  "args": {},
+  "headers": {
+    "Accept": [
+      "*/*"
+    ],
+    "Host": [
+      "httpbingo.org"
+    ],
+    "User-Agent": [
+      "curl/8.22.0"
+    ],
+    "Via": [
+      "1.1 fly.io, 1.1 fly.io"
+    ],
+    "X-Forwarded-For": [
+      "37.66.239.192, 66.241.125.232"
+    ],
+    "X-Forwarded-Port": [
+      "443"
+    ],
+    "X-Forwarded-Proto": [
+      "https"
+    ],
+    "X-Forwarded-Ssl": [
+      "on"
+    ],
+    "X-Request-Start": [
+      "t=1795966192923239"
+    ]
+  },
+  "method": "DELETE",
+  "origin": "37.66.239.192",
+  "url": "https://httpbingo.org/delete",
+  "data": "",
+  "files": {},
+  "form": {},
+  "json": null
+}
+
+A0.2 : 409 Conflict (httpbingo)
+curl -i "https://httpbingo.org/status/409"
+
+HTTP/1.1 409 Conflict
+access-control-allow-credentials: true
+access-control-allow-origin: *
+content-type: text/plain; charset=utf-8
+date: Sun, 29 Nov 2026 15:29:53 GMT
+server: Fly/9bb2ac9a88 (2026-11-23)
+via: 1.1 fly.io, 1.1 fly.io
+fly-request-id: 01M8KYTKS6V5VPZS7NSM2XZK0M-cdg
+content-length: 0
+
+A0.2 : 422 Unprocessable Entity (httpbingo)
+curl -i "https://httpbingo.org/status/422"
+
+HTTP/1.1 422 Unprocessable Entity
+access-control-allow-credentials: true
+access-control-allow-origin: *
+content-type: text/plain; charset=utf-8
+date: Sun, 29 Nov 2026 15:29:53 GMT
+server: Fly/9bb2ac9a88 (2026-11-23)
+via: 1.1 fly.io, 1.1 fly.io
+fly-request-id: 01M8KYTM7Y2QM8GZ52R3CV80PE-cdg
+content-length: 0
+
+A0.2 : 503 Service Unavailable (httpbingo)
+curl -i "https://httpbingo.org/status/503"
+
+HTTP/1.1 503 Service Unavailable
+access-control-allow-credentials: true
+access-control-allow-origin: *
+content-type: text/plain; charset=utf-8
+date: Sun, 29 Nov 2026 15:29:54 GMT
+server: Fly/9bb2ac9a88 (2026-11-23)
+via: 1.1 fly.io, 1.1 fly.io
+fly-request-id: 01M8KYTMHY4DH9QTB0KS1WRNJP-cdg
+content-length: 0
+
