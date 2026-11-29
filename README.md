@@ -11,7 +11,7 @@
 
 ## 1. Introduction
 
-Pour le moment, ce TP est en cours de construction (**arrêté à l'étape A3**).  
+Pour le moment, ce TP est en cours de construction.  
 Il implémente un système distribué de réservation d'hôtels basé sur l'architecture **REST sur HTTP**, découpé en trois processus indépendants : `hotel` (API REST fournisseur), `agence` (API REST intermédiaire) et `comparateur` (client CLI).
 
 ---
@@ -159,6 +159,27 @@ curl.exe -i -X DELETE "http://localhost:8081/api/v1/offres"
 curl.exe -i "http://localhost:8081/api/v1/offres?nbPersonnes=0"
 curl.exe -i "http://localhost:8081/api/v1/offres?dateDebut=2026-12-10&dateFin=2026-12-01"
 ```
+
+---
+
+## A4 - L'agence : un client REST explicite
+
+- Projet Maven séparé `agence/` (Spring Boot `4.1.3`, Java `17`, port `8091`, sans dépendance vers `hotel/` — voir [docs/A4_init_agence.md](docs/A4_init_agence.md)).
+- Séparation `domain/` (`AgenceService`, `HotelClient`, `OffreAgence`, `IncidentFournisseur`, `ResultatRecherche`, sans import Spring Web) et `client/` (`RestHotelClient` et DTOs miroir).
+- `RestClient` injecté par constructeur avec timeouts explicites (`2000` ms connexion, `3000` ms lecture), lecture du code de statut et du `Content-Type`, et traduction des échecs (`4xx` en refus métier, `5xx`, `TIMEOUT`, `INJOIGNABLE`).
+
+Initialisation Spring Initializr : ![Configuration Spring Initializr Agence](docs/StartSpringA4.png)
+
+Lancement en deux processus séparés :
+```powershell
+cd hotel  ; .\mvnw.cmd spring-boot:run   # Terminal 1 (port 8081)
+cd agence ; .\mvnw.cmd spring-boot:run   # Terminal 2 (port 8091)
+```
+
+| Capture | Observation |
+| :--- | :--- |
+| ![A4 - Succès et refus 422](docs/A4_1.png) | Hôtel allumé (`8081`) : récupération des 2 offres de Montpellier et interception propre du refus métier `422` (`nbPersonnes=0`). |
+| ![A4 - Hôtel arrêté](docs/A4_2.png) | Hôtel éteint : `INCIDENT [INJOIGNABLE]` immédiat, sans blocage ni stacktrace brute. |
 
 ---
 
