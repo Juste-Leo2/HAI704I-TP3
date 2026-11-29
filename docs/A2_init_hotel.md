@@ -7,7 +7,8 @@
 2. Générer l'archive et la décompresser dans le dossier hotel/ à la racine du dépôt.
 
 3. Vérifier la compilation et les tests initiaux dans le terminal :
-cd hotel && ./mvnw test
+cd hotel
+./mvnw test
 
 resultat attendu:
 
