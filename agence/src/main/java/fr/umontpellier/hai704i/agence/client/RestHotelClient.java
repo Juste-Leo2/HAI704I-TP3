@@ -53,14 +53,15 @@ public class RestHotelClient implements HotelClient
     }
 
     @Override
-    public ResultatRecherche chercherOffres(
-        String ville,
-        LocalDate dateDebut,
-        LocalDate dateFin,
-        Integer nbPersonnes
-    )
+    public ResultatRecherche chercherOffres(String ville, LocalDate dateDebut, LocalDate dateFin, Integer nbPersonnes)
     {
-        String uri = construireUri(ville, dateDebut, dateFin, nbPersonnes);
+        return chercherOffres(hotelUrl, hotelUrl, ville, dateDebut, dateFin, nbPersonnes);
+    }
+
+    @Override
+    public ResultatRecherche chercherOffres(String hotelId, String targetUrl, String ville, LocalDate dateDebut, LocalDate dateFin, Integer nbPersonnes)
+    {
+        String uri = targetUrl + construireUri(ville, dateDebut, dateFin, nbPersonnes);
 
         try
         {
@@ -84,11 +85,7 @@ public class RestHotelClient implements HotelClient
                         return new ResultatRecherche(List.of(), null, message);
                     }
 
-                    IncidentFournisseur incident = new IncidentFournisseur(
-                        hotelUrl,
-                        "ERREUR_SERVEUR",
-                        "Reponse HTTP " + statut.value()
-                    );
+                    IncidentFournisseur incident = new IncidentFournisseur(hotelId, "ERREUR_SERVEUR", "Reponse HTTP " + statut.value());
                     return new ResultatRecherche(List.of(), incident, null);
                 });
         }
@@ -96,19 +93,11 @@ public class RestHotelClient implements HotelClient
         {
             if (estTimeout(ex))
             {
-                IncidentFournisseur incident = new IncidentFournisseur(
-                    hotelUrl,
-                    "TIMEOUT",
-                    "Delai d'attente depasse"
-                );
+                IncidentFournisseur incident = new IncidentFournisseur(hotelId, "TIMEOUT", "Delai d'attente depasse");
                 return new ResultatRecherche(List.of(), incident, null);
             }
 
-            IncidentFournisseur incident = new IncidentFournisseur(
-                hotelUrl,
-                "INJOIGNABLE",
-                "Hotel injoignable"
-            );
+            IncidentFournisseur incident = new IncidentFournisseur(hotelId, "INJOIGNABLE", "Hotel injoignable");
             return new ResultatRecherche(List.of(), incident, null);
         }
     }

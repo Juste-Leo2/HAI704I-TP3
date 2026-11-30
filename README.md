@@ -252,6 +252,17 @@ curl -i -X DELETE "http://localhost:8081/api/v1/reservations/res-101" -H "X-Agen
 
 ---
 
+## A6 - Plusieurs hôtels : composer, et survivre aux défaillances
+
+- **Configuration sans recompilation** : la liste des hôtels (hotel1 sur 8081, hotel2 sur 8082, hotel3 sur 8083) est définie dans agence/src/main/resources/application.properties via HotelsProperties.
+- **Tolérance aux pannes et résultat partiel** : GET /api/v1/offres sur l'agence (8091) interroge tous les hôtels configurés, applique la marge (x 1.20) et préfixe les identifiants (hotel1:1). Si un hôtel échoue (timeout, injoignable, ou erreur 500), l'agence renvoie quand même 200 OK avec les offres disponibles et la liste nommée des incidents. Si tous les hôtels échouent, elle renvoie 502 Bad Gateway ou 504 Gateway Timeout.
+
+| Capture | Observation |
+| :--- | :--- |
+| ![A6 - Multi-hôtels et tolérance aux pannes](docs/A6_multi_hotels.jpg) | hotel1 (8081) normal, hotel2 (8082) lent (delai-ms=5000) et hotel3 (8083) arrêté : l'agence (8091) renvoie 200 OK avec les 2 offres de hotel1 et les incidents de hotel2 (timeout) et hotel3 (injoignable). |
+
+---
+
 ## Licence
 
 Ce projet est distribué sous licence **Apache 2.0**. Consultez le fichier [LICENSE](LICENSE) pour plus de détails.

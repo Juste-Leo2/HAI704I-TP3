@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -21,20 +22,28 @@ import org.springframework.web.bind.annotation.RestController;
 public class OffreController
 {
     private final OffreService service;
+    private final long delaiSimuleMs;
+    private final boolean erreur500Simulee;
 
-    public OffreController(OffreService service)
+    public OffreController(OffreService service, @Value("${hotel.simul.delai-ms:0}") long delaiSimuleMs, @Value("${hotel.simul.erreur-500:false}") boolean erreur500Simulee)
     {
         this.service = service;
+        this.delaiSimuleMs = delaiSimuleMs;
+        this.erreur500Simulee = erreur500Simulee;
     }
 
     @GetMapping
-    public OffresResponseDto lister(
-        @RequestParam(required = false) String ville,
-        @RequestParam(required = false) LocalDate dateDebut,
-        @RequestParam(required = false) LocalDate dateFin,
-        @RequestParam(required = false) Integer nbPersonnes
-    )
+    public OffresResponseDto lister(@RequestParam(required = false) String ville, @RequestParam(required = false) LocalDate dateDebut, @RequestParam(required = false) LocalDate dateFin, @RequestParam(required = false) Integer nbPersonnes) throws InterruptedException
     {
+        if (erreur500Simulee)
+        {
+            throw new IllegalStateException("Erreur serveur simulee (500).");
+        }
+        if (delaiSimuleMs > 0)
+        {
+            Thread.sleep(delaiSimuleMs);
+        }
+
         List<Offre> offres = service.chercher(ville, dateDebut, dateFin, nbPersonnes);
         List<OffreDto> dtos = new ArrayList<>();
 
