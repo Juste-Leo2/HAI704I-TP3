@@ -3,6 +3,7 @@ package fr.umontpellier.hai704i.hotel.web;
 import fr.umontpellier.hai704i.hotel.domain.AuthentificationException;
 import fr.umontpellier.hai704i.hotel.domain.ConflitException;
 import fr.umontpellier.hai704i.hotel.domain.OffreIntrouvableException;
+import fr.umontpellier.hai704i.hotel.domain.PreconditionEchoueeException;
 import fr.umontpellier.hai704i.hotel.domain.ReservationIntrouvableException;
 import fr.umontpellier.hai704i.hotel.domain.ValidationMetierException;
 import java.net.URI;
@@ -57,6 +58,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler
         ProblemDetail pb = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
         pb.setTitle("Conflit d'etat");
         pb.setType(URI.create("https://hotel.local/errors/conflict"));
+        return pb;
+    }
+
+    @ExceptionHandler(PreconditionEchoueeException.class)
+    public ProblemDetail gererPreconditionEchouee(PreconditionEchoueeException ex)
+    {
+        ProblemDetail pb = ProblemDetail.forStatusAndDetail(HttpStatus.PRECONDITION_FAILED, ex.getMessage());
+        pb.setTitle("Precondition echouee");
+        pb.setType(URI.create("https://hotel.local/errors/precondition-failed"));
         return pb;
     }
 

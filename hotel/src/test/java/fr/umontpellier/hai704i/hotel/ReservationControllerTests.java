@@ -1,7 +1,9 @@
 package fr.umontpellier.hai704i.hotel;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -177,5 +179,93 @@ class ReservationControllerTests
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body))
             .andExpect(status().is(422));
+    }
+
+    @Test
+    void modifierAvecBonETagPuisETagPerimeRetourne200Puis412() throws Exception
+    {
+        String createBody = """
+            {
+              "offreId": "1",
+              "nomClient": "Dupont",
+              "prenomClient": "Jean",
+              "emailClient": "jean.dupont@exemple.fr"
+            }
+            """;
+
+        MvcResult created = mockMvc.perform(post("/api/v1/reservations")
+                .header("X-Agency-Id", "agence1")
+                .header("X-Agency-Secret", "secret123")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(createBody))
+            .andExpect(status().isCreated())
+            .andReturn();
+
+        String location = created.getResponse().getHeader("Location");
+        String updateBody = """
+            {
+              "nomClient": "Dupont",
+              "prenomClient": "Marc",
+              "emailClient": "marc.dupont@exemple.fr"
+            }
+            """;
+
+        mockMvc.perform(put(location)
+                .header("X-Agency-Id", "agence1")
+                .header("X-Agency-Secret", "secret123")
+                .header("If-Match", "\"1\"")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(updateBody))
+            .andExpect(status().isOk())
+            .andExpect(header().string("ETag", "\"2\""))
+            .andExpect(jsonPath("$.prenomClient").value("Marc"));
+
+        mockMvc.perform(put(location)
+                .header("X-Agency-Id", "agence1")
+                .header("X-Agency-Secret", "secret123")
+                .header("If-Match", "\"1\"")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(updateBody))
+            .andExpect(status().isPreconditionFailed());
+    }
+
+    @Test
+    void annulerEstIdempotentEtLibereOffre() throws Exception
+    {
+        String createBody = """
+            {
+              "offreId": "1",
+              "nomClient": "Dupont",
+              "prenomClient": "Jean",
+              "emailClient": "jean.dupont@exemple.fr"
+            }
+            """;
+
+        MvcResult created = mockMvc.perform(post("/api/v1/reservations")
+                .header("X-Agency-Id", "agence1")
+                .header("X-Agency-Secret", "secret123")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(createBody))
+            .andExpect(status().isCreated())
+            .andReturn();
+
+        String location = created.getResponse().getHeader("Location");
+
+        mockMvc.perform(delete(location)
+                .header("X-Agency-Id", "agence1")
+                .header("X-Agency-Secret", "secret123"))
+            .andExpect(status().isNoContent());
+
+        mockMvc.perform(delete(location)
+                .header("X-Agency-Id", "agence1")
+                .header("X-Agency-Secret", "secret123"))
+            .andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/api/v1/reservations")
+                .header("X-Agency-Id", "agence1")
+                .header("X-Agency-Secret", "secret123")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(createBody))
+            .andExpect(status().isCreated());
     }
 }

@@ -57,4 +57,39 @@ public class ReservationService
         }
         return reservation;
     }
+
+    public Reservation modifier(String id, String nomClient, String prenomClient, String emailClient, String ifMatch)
+    {
+        Reservation reservation = trouverParId(id);
+        String etagCourant = "\"" + reservation.getVersion() + "\"";
+
+        if (ifMatch == null || !etagCourant.equals(ifMatch))
+        {
+            throw new PreconditionEchoueeException("ETag invalide ou absent. Attendu : " + etagCourant);
+        }
+
+        if ("ANNULEE".equals(reservation.getStatut()))
+        {
+            throw new ConflitException("Impossible de modifier une reservation annulee.");
+        }
+
+        reservation.setNomClient(nomClient);
+        reservation.setPrenomClient(prenomClient);
+        reservation.setEmailClient(emailClient);
+        reservation.incrementerVersion();
+        return reservationRepository.save(reservation);
+    }
+
+    public void annuler(String id)
+    {
+        Reservation reservation = trouverParId(id);
+        if ("ANNULEE".equals(reservation.getStatut()))
+        {
+            return;
+        }
+
+        reservation.setStatut("ANNULEE");
+        reservation.incrementerVersion();
+        reservationRepository.save(reservation);
+    }
 }

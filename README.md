@@ -232,6 +232,24 @@ curl -i -X POST "http://localhost:8091/api/v1/reservations" -H "Content-Type: ap
 curl -i -X POST "http://localhost:8091/api/v1/reservations" -H "Content-Type: application/json" -H "Idempotency-Key: 11111111-2222-3333-4444-555555555555" -d '{"offreId":"hotel1:2","nomClient":"Durand","prenomClient":"Claire","emailClient":"claire.durand@exemple.fr"}'
 ```
 
+### A5.3 — Modification conditionnelle (ETag / If-Match) et annulation idempotente
+
+- **Concurrence optimiste (PUT /api/v1/reservations/{id})** : ReservationService compare l'en-tête If-Match à l'ETag courant. S'il correspond, la réservation est modifiée, sa version est incrémentée et la réponse renvoie 200 OK avec le nouvel ETag ("2"). S'il est absent ou périmé, PreconditionEchoueeException déclenche un 412 Precondition Failed sans modifier la ressource.
+- **Annulation (DELETE /api/v1/reservations/{id})** : passe la réservation au statut ANNULEE (ce qui libère l'offre) et renvoie 204 No Content. Si la réservation est déjà annulée, l'appel ne modifie plus rien et reste idempotent. Un effet idempotent garantit le même état final côté serveur après 1 ou N appels, même si une API choisit de renvoyer des codes différents (par exemple 204 puis 404/410, ou 204 à chaque fois).
+
+Commandes de vérification (archivées à la suite dans [releves/A5_reservations.txt](releves/A5_reservations.txt)) :
+```bash
+# 200 OK avec If-Match valide -> nouvel ETag "2"
+curl -i -X PUT "http://localhost:8081/api/v1/reservations/res-101" -H "Content-Type: application/json" -H "X-Agency-Id: agence1" -H "X-Agency-Secret: secret123" -H 'If-Match: "1"' -d '{"nomClient":"Dupont","prenomClient":"Marc","emailClient":"marc.dupont@exemple.fr"}'
+
+# 412 Precondition Failed avec ETag périmé "1"
+curl -i -X PUT "http://localhost:8081/api/v1/reservations/res-101" -H "Content-Type: application/json" -H "X-Agency-Id: agence1" -H "X-Agency-Secret: secret123" -H 'If-Match: "1"' -d '{"nomClient":"Dupont","prenomClient":"Luc","emailClient":"luc.dupont@exemple.fr"}'
+
+# 204 No Content (annulation répétée deux fois)
+curl -i -X DELETE "http://localhost:8081/api/v1/reservations/res-101" -H "X-Agency-Id: agence1" -H "X-Agency-Secret: secret123"
+curl -i -X DELETE "http://localhost:8081/api/v1/reservations/res-101" -H "X-Agency-Id: agence1" -H "X-Agency-Secret: secret123"
+```
+
 ---
 
 ## Licence
