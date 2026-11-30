@@ -1,7 +1,9 @@
 package fr.umontpellier.hai704i.hotel.web;
 
+import fr.umontpellier.hai704i.hotel.domain.AuthentificationException;
 import fr.umontpellier.hai704i.hotel.domain.ConflitException;
 import fr.umontpellier.hai704i.hotel.domain.OffreIntrouvableException;
+import fr.umontpellier.hai704i.hotel.domain.ReservationIntrouvableException;
 import fr.umontpellier.hai704i.hotel.domain.ValidationMetierException;
 import java.net.URI;
 import org.springframework.http.HttpHeaders;
@@ -20,13 +22,24 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler
 {
-    @ExceptionHandler(OffreIntrouvableException.class)
-    public ProblemDetail gererIntrouvable(OffreIntrouvableException ex)
+    @ExceptionHandler({OffreIntrouvableException.class, ReservationIntrouvableException.class})
+    public ProblemDetail gererIntrouvable(RuntimeException ex)
     {
         ProblemDetail pb = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
         pb.setTitle("Ressource introuvable");
         pb.setType(URI.create("https://hotel.local/errors/not-found"));
         return pb;
+    }
+
+    @ExceptionHandler(AuthentificationException.class)
+    public ResponseEntity<ProblemDetail> gererAuthentification(AuthentificationException ex)
+    {
+        ProblemDetail pb = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, ex.getMessage());
+        pb.setTitle("Non autorise");
+        pb.setType(URI.create("https://hotel.local/errors/unauthorized"));
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+            .header(HttpHeaders.WWW_AUTHENTICATE, "Agency")
+            .body(pb);
     }
 
     @ExceptionHandler(ValidationMetierException.class)

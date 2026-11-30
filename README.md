@@ -12,31 +12,31 @@
 ## 1. Introduction
 
 Pour le moment, ce TP est en cours de construction.  
-Il implémente un système distribué de réservation d'hôtels basé sur l'architecture **REST sur HTTP**, découpé en trois processus indépendants : `hotel` (API REST fournisseur), `agence` (API REST intermédiaire) et `comparateur` (client CLI).
+Il implémente un système distribué de réservation d'hôtels basé sur l'architecture **REST sur HTTP**, découpé en trois processus indépendants : hotel (API REST fournisseur), agence (API REST intermédiaire) et comparateur (client CLI).
 
 ---
 
 ## A0 - Mise en route : consommer une API publique à la main
 
-### A0.1 & A0.2 — Échanges en ligne de commande (`curl`)
+### A0.1 & A0.2 — Échanges en ligne de commande (curl)
 
 Les commandes et relevés HTTP complets sont archivés dans [releves/A0_echanges.txt](releves/A0_echanges.txt) :
 
-- **A0.1 — IGN Géoplateforme (`data.geopf.fr`)** :
-  - Appel nominal `GET` (`200 OK`, `ETag`, corps GeoJSON) et inspection client (`curl -v` montrant `Accept: */*`).
-  - Paramètre `q` manquant -> `400 Bad Request` avec détail du champ requis.
-  - Requête conditionnelle `If-None-Match` -> `304 Not Modified` sans corps.
-- **A0.2 — Protocole (`api.github.com` & `httpbingo.org`)** :
-  - En-têtes `ETag`, `Cache-Control`, `X-RateLimit-*`, rejeu `304 Not Modified`, et `404 Not Found` sur dépôt inexistant.
-  - Les 5 verbes HTTP (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) et codes d'erreur délibérés (`409`, `422`, `503`).
+- **A0.1 — IGN Géoplateforme (data.geopf.fr)** :
+  - Appel nominal GET (200 OK, ETag, corps GeoJSON) et inspection client (curl -v montrant Accept: */*).
+  - Paramètre q manquant -> 400 Bad Request avec détail du champ requis.
+  - Requête conditionnelle If-None-Match -> 304 Not Modified sans corps.
+- **A0.2 — Protocole (api.github.com & httpbingo.org)** :
+  - En-têtes ETag, Cache-Control, X-RateLimit-*, rejeu 304 Not Modified, et 404 Not Found sur dépôt inexistant.
+  - Les 5 verbes HTTP (GET, POST, PUT, PATCH, DELETE) et codes d'erreur délibérés (409, 422, 503).
 
 ### A0.3 — Le même échange en graphique (Bruno)
 
 | Capture | Observation rapide |
 | :--- | :--- |
-| ![Bruno Recherche](docs/A0_3recherche.png) | `200 OK` dans Bruno : méthode, URL, paramètres (`q`, `limit`) et corps JSON. |
-| ![Bruno 304](docs/A0_3-304.png) | `304 Not Modified` avec le header `If-None-Match` (corps `0B`). |
-| ![Bruno 404](docs/A0_3_404.png) | `404 Not Found` sur dépôt inexistant. |
+| ![Bruno Recherche](docs/A0_3recherche.png) | 200 OK dans Bruno : méthode, URL, paramètres (q, limit) et corps JSON. |
+| ![Bruno 304](docs/A0_3-304.png) | 304 Not Modified avec le header If-None-Match (corps 0B). |
+| ![Bruno 404](docs/A0_3_404.png) | 404 Not Found sur dépôt inexistant. |
 
 ---
 
@@ -54,7 +54,8 @@ HAI704I-TP3/
 ├── releves/
 │   ├── A0_echanges.txt                         # Relevés curl A0 (IGN, GitHub, httpbingo)
 │   ├── A2_hotel.txt                            # Relevés curl A2 (offres, filtre, photo, 404, 406)
-│   └── A3_erreurs.txt                          # Relevés curl A3 (erreurs ProblemDetail)
+│   ├── A3_erreurs.txt                          # Relevés curl A3 (erreurs ProblemDetail)
+│   └── A5_reservations.txt                     # Relevés curl A5.1 (création, lecture, auth, erreurs)
 └── hotel/
     ├── pom.xml                                 # Spring Boot 4.1.2 (webmvc, validation, data-jpa, h2)
     └── src/main/java/fr/umontpellier/hai704i/hotel/
@@ -78,30 +79,30 @@ HAI704I-TP3/
 ### 1. Conception de l'API (Hôtel & Agence)
 
 - **Comparateur (CLI)** : client pur qui interroge les agences en HTTP.
-- **Agence de voyage** : cliente des hôtels et serveur REST pour le comparateur (applique sa marge, IDs composites `hotelId:offreId`).
+- **Agence de voyage** : cliente des hôtels et serveur REST pour le comparateur (applique sa marge, IDs composites hotelId:offreId).
 - **Hôtel** : serveur REST fournisseur (offres, photos, réservations). Détail complet des JSON dans [contrat.md](contrat.md).
 
-**API de l'Hôtel (préfixe `/api/v1`) :**
+**API de l'Hôtel (préfixe /api/v1) :**
 
 | Ressource / URI | Méthode | Sûre | Idempotente | Codes HTTP | Rôle |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| `/api/v1/offres` | `GET` | Oui | Oui | `200`, `400`, `422` | Liste filtrable (`ville`, `dateDebut`, `dateFin`, `nbPersonnes`) sous enveloppe JSON. |
-| `/api/v1/offres/{id}` | `GET` | Oui | Oui | `200`, `404` | Détail d'une offre (expose `photoUrl`, masque `photoNom` interne). |
-| `/api/v1/offres/{id}/photo` | `GET` | Oui | Oui | `200`, `304`, `404`, `406` | Image binaire (`image/png`) avec `Content-Length` et `ETag`. |
-| `/api/v1/reservations` | `POST` | Non | Oui* | `201`, `200`, `400`, `401`, `404`, `409`, `422` | Création authentifiée (`X-Agency-Id` / `X-Agency-Secret`) + `Idempotency-Key`. |
-| `/api/v1/reservations/{id}` | `GET` | Oui | Oui | `200`, `304`, `401`, `404` | Consultation d'une réservation avec `ETag`. |
-| `/api/v1/reservations/{id}` | `PUT` | Non | Oui | `200`, `400`, `401`, `404`, `412` | Modification conditionnelle via `If-Match`. |
-| `/api/v1/reservations/{id}` | `DELETE` | Non | Oui | `204` / `200`, `401`, `404` | Annulation idempotente. |
+| /api/v1/offres | GET | Oui | Oui | 200, 400, 422 | Liste filtrable (ville, dateDebut, dateFin, nbPersonnes) sous enveloppe JSON. |
+| /api/v1/offres/{id} | GET | Oui | Oui | 200, 404 | Détail d'une offre (expose photoUrl, masque photoNom interne). |
+| /api/v1/offres/{id}/photo | GET | Oui | Oui | 200, 304, 404, 406 | Image binaire (image/png) avec Content-Length et ETag. |
+| /api/v1/reservations | POST | Non | Oui* | 201, 200, 400, 401, 404, 409, 422 | Création authentifiée (X-Agency-Id / X-Agency-Secret) + Idempotency-Key. |
+| /api/v1/reservations/{id} | GET | Oui | Oui | 200, 304, 401, 404 | Consultation d'une réservation avec ETag. |
+| /api/v1/reservations/{id} | PUT | Non | Oui | 200, 400, 401, 404, 412 | Modification conditionnelle via If-Match. |
+| /api/v1/reservations/{id} | DELETE | Non | Oui | 204 / 200, 401, 404 | Annulation idempotente. |
 
-*\*L'idempotence du `POST` est assurée applicativement via `Idempotency-Key`.*
+*\*L'idempotence du POST est assurée applicativement via Idempotency-Key.*
 
-### 2. Anti-modèle RPC (`POST /chercherOffres`, `POST /reserverChambre`, `POST /annulerReservation`)
+### 2. Anti-modèle RPC (POST /chercherOffres, POST /reserverChambre, POST /annulerReservation)
 
-Utiliser `POST` avec des verbes d'action fait perdre les propriétés natives d'HTTP :
-- **Cache et intermédiaires** : `POST` n'est pas sûr, les proxies/navigateurs ne peuvent pas mettre en cache une recherche.
-- **Signets / partage** : sans URI de ressource (`GET /offres?...`), impossible de mettre en favori ou de pointer directement vers une offre/réservation.
-- **Rejeu sans risque** : `POST` n'est pas idempotent par nature, un rejeu réseau risque de réserver deux fois.
-- **Quand `POST` reste pertinent** : pour créer une ressource dans une collection (`POST /reservations`) ou déclencher un traitement non idempotent sans ressource naturelle (ex. déclenchement d'un paiement ou d'un calcul ponctuel).
+Utiliser POST avec des verbes d'action fait perdre les propriétés natives d'HTTP :
+- **Cache et intermédiaires** : POST n'est pas sûr, les proxies/navigateurs ne peuvent pas mettre en cache une recherche.
+- **Signets / partage** : sans URI de ressource (GET /offres?...), impossible de mettre en favori ou de pointer directement vers une offre/réservation.
+- **Rejeu sans risque** : POST n'est pas idempotent par nature, un rejeu réseau risque de réserver deux fois.
+- **Quand POST reste pertinent** : pour créer une ressource dans une collection (POST /reservations) ou déclencher un traitement non idempotent sans ressource naturelle (ex. déclenchement d'un paiement ou d'un calcul ponctuel).
 
 ---
 
@@ -109,12 +110,12 @@ Utiliser `POST` avec des verbes d'action fait perdre les propriétés natives d'
 
 ### A2.1 — Initialisation et lecture des offres
 
-- Projet généré avec Spring Boot `4.1.2` et Java `17` (voir [docs/A2_init_hotel.md](docs/A2_init_hotel.md)).
+- Projet généré avec Spring Boot 4.1.2 et Java 17 (voir [docs/A2_init_hotel.md](docs/A2_init_hotel.md)).
 - Séparation nette en 3 couches :
-  - `web` (`OffreController`, `OffreDto`, `OffresResponseDto`) : expose l'enveloppe JSON `{ "offres": [...] }` et les filtres sur `GET /api/v1/offres`, ainsi que `GET /api/v1/offres/{id}`.
-  - `domain` (`Offre`, `OffreService`, `OffreRepository`) : règles métier et filtrage, sans dépendance HTTP.
-  - `persistence` (`InMemoryOffreRepository`) : stockage en mémoire initial.
-- Le champ interne `photoNom` reste dans `Offre` et n'est jamais exposé : `OffreDto` publie uniquement le lien `photoUrl` (`/api/v1/offres/{id}/photo`).
+  - web (OffreController, OffreDto, OffresResponseDto) : expose l'enveloppe JSON { "offres": [...] } et les filtres sur GET /api/v1/offres, ainsi que GET /api/v1/offres/{id}.
+  - domain (Offre, OffreService, OffreRepository) : règles métier et filtrage, sans dépendance HTTP.
+  - persistence (InMemoryOffreRepository) : stockage en mémoire initial.
+- Le champ interne photoNom reste dans Offre et n'est jamais exposé : OffreDto publie uniquement le lien photoUrl (/api/v1/offres/{id}/photo).
 
 Initialisation Spring Initializr : ![Configuration Spring Initializr](docs/StartSpring.png)
 
@@ -124,10 +125,10 @@ cd hotel
 .\mvnw.cmd spring-boot:run
 ```
 
-### A2.2 — La photo de la chambre et vérification `curl`
+### A2.2 — La photo de la chambre et vérification curl
 
-- Sous-ressource `GET /api/v1/offres/{id}/photo` : renvoie les octets PNG avec `Content-Type: image/png`, `Content-Length: 179` et `ETag: "1-179"`.
-- Avec `Accept: application/json`, Spring renvoie `406 Not Acceptable` car le contrôleur déclare `produces = MediaType.IMAGE_PNG_VALUE`.
+- Sous-ressource GET /api/v1/offres/{id}/photo : renvoie les octets PNG avec Content-Type: image/png, Content-Length: 179 et ETag: "1-179".
+- Avec Accept: application/json, Spring renvoie 406 Not Acceptable car le contrôleur déclare produces = MediaType.IMAGE_PNG_VALUE.
 
 Commandes de vérification (voir le guide [docs/tuto_hotel.md](docs/tuto_hotel.md) et le relevé complet dans [releves/A2_hotel.txt](releves/A2_hotel.txt)) :
 ```powershell
@@ -143,13 +144,13 @@ curl.exe -i -H "Accept: application/json" "http://localhost:8081/api/v1/offres/1
 
 ## A3 - Quand l'hôtel refuse : la sémantique HTTP des erreurs
 
-Centralisation des erreurs dans `GlobalExceptionHandler` (`@RestControllerAdvice` étendant `ResponseEntityExceptionHandler`) au format **RFC 9457** (`application/problem+json` avec `type`, `title`, `status`, `detail`, `instance`) :
+Centralisation des erreurs dans GlobalExceptionHandler (@RestControllerAdvice étendant ResponseEntityExceptionHandler) au format **RFC 9457** (application/problem+json avec type, title, status, detail, instance) :
 
-- **`400 Bad Request`** (`MethodArgumentTypeMismatchException`) : paramètre syntaxiquement invalide (`nbPersonnes=abc`).
-- **`404 Not Found`** (`OffreIntrouvableException`) : ressource absente (`/api/v1/offres/999`).
-- **`405 Method Not Allowed`** (géré par `ResponseEntityExceptionHandler`) : verbe non supporté (`DELETE /api/v1/offres`), avec en-tête automatique `Allow: GET`.
-- **`422 Unprocessable Entity`** (`ValidationMetierException` / `MethodArgumentNotValidException`) : requête syntaxiquement valide mais métier invalide (`nbPersonnes <= 0` ou `dateDebut > dateFin`).
-- **`409 Conflict`** (`ConflitException`) : prêt dans le handler pour les conflits d'état (réservations A5).
+- **400 Bad Request** (MethodArgumentTypeMismatchException) : paramètre syntaxiquement invalide (nbPersonnes=abc).
+- **404 Not Found** (OffreIntrouvableException) : ressource absente (/api/v1/offres/999).
+- **405 Method Not Allowed** (géré par ResponseEntityExceptionHandler) : verbe non supporté (DELETE /api/v1/offres), avec en-tête automatique Allow: GET.
+- **422 Unprocessable Entity** (ValidationMetierException / MethodArgumentNotValidException) : requête syntaxiquement valide mais métier invalide (nbPersonnes <= 0 ou dateDebut > dateFin).
+- **409 Conflict** (ConflitException) : prêt dans le handler pour les conflits d'état (réservations A5).
 
 Commandes et réponses HTTP complètes archivées dans [releves/A3_erreurs.txt](releves/A3_erreurs.txt) :
 ```powershell
@@ -164,9 +165,9 @@ curl.exe -i "http://localhost:8081/api/v1/offres?dateDebut=2026-12-10&dateFin=20
 
 ## A4 - L'agence : un client REST explicite
 
-- Projet Maven séparé `agence/` (Spring Boot `4.1.3`, Java `17`, port `8091`, sans dépendance vers `hotel/` — voir [docs/A4_init_agence.md](docs/A4_init_agence.md)).
-- Séparation `domain/` (`AgenceService`, `HotelClient`, `OffreAgence`, `IncidentFournisseur`, `ResultatRecherche`, sans import Spring Web) et `client/` (`RestHotelClient` et DTOs miroir).
-- `RestClient` injecté par constructeur avec timeouts explicites (`2000` ms connexion, `3000` ms lecture), lecture du code de statut et du `Content-Type`, et traduction des échecs (`4xx` en refus métier, `5xx`, `TIMEOUT`, `INJOIGNABLE`).
+- Projet Maven séparé agence/ (Spring Boot 4.1.3, Java 17, port 8091, sans dépendance vers hotel/ — voir [docs/A4_init_agence.md](docs/A4_init_agence.md)).
+- Séparation domain/ (AgenceService, HotelClient, OffreAgence, IncidentFournisseur, ResultatRecherche, sans import Spring Web) et client/ (RestHotelClient et DTOs miroir).
+- RestClient injecté par constructeur avec timeouts explicites (2000 ms connexion, 3000 ms lecture), lecture du code de statut et du Content-Type, et traduction des échecs (4xx en refus métier, 5xx, TIMEOUT, INJOIGNABLE).
 
 Initialisation Spring Initializr : ![Configuration Spring Initializr Agence](docs/StartSpringA4.png)
 
@@ -178,8 +179,42 @@ cd agence ; .\mvnw.cmd spring-boot:run   # Terminal 2 (port 8091)
 
 | Capture | Observation |
 | :--- | :--- |
-| ![A4 - Succès et refus 422](docs/A4_1.png) | Hôtel allumé (`8081`) : récupération des 2 offres de Montpellier et interception propre du refus métier `422` (`nbPersonnes=0`). |
-| ![A4 - Hôtel arrêté](docs/A4_2.png) | Hôtel éteint : `INCIDENT [INJOIGNABLE]` immédiat, sans blocage ni stacktrace brute. |
+| ![A4 - Succès et refus 422](docs/A4_1.png) | Hôtel allumé (8081) : récupération des 2 offres de Montpellier et interception propre du refus métier 422 (nbPersonnes=0). |
+| ![A4 - Hôtel arrêté](docs/A4_2.png) | Hôtel éteint : INCIDENT [INJOIGNABLE] immédiat, sans blocage ni stacktrace brute. |
+
+---
+
+## A5 - Réserver : écriture, authentification, idempotence et concurrence
+
+### A5.1 — Création, lecture et authentification des réservations
+
+- **Modèle et stockage** (domain / persistence) : ajout de Reservation (avec compteur de version int), ReservationRepository, ReservationService et InMemoryReservationRepository (identifiants res-101, res-102, ...).
+- **Authentification agence** : AgenceAuthInterceptor (enregistré via WebConfig sur /api/v1/reservations/**) vérifie les en-têtes X-Agency-Id et X-Agency-Secret. En cas d'échec, GlobalExceptionHandler renvoie 401 Unauthorized avec l'en-tête WWW-Authenticate: Agency au format ProblemDetail.
+- **Création et lecture** (ReservationController) :
+  - POST /api/v1/reservations valide le corps (422 si invalide) et renvoie 201 Created avec Location: /api/v1/reservations/{id} et ETag: "1".
+  - GET /api/v1/reservations/{id} renvoie 200 OK avec l'ETag courant.
+- **Justification 404 vs 409** : une offre inexistante (999) correspond à une ressource absente (404 Not Found), tandis qu'une offre existante mais déjà réservée correspond à un conflit d'état métier sur la ressource (409 Conflict).
+
+Commandes de vérification (relevé complet archivé dans [releves/A5_reservations.txt](releves/A5_reservations.txt)) :
+```bash
+# 401 Unauthorized (sans en-têtes d'authentification)
+curl -i -X POST "http://localhost:8081/api/v1/reservations" -H "Content-Type: application/json" -d '{"offreId":"1","nomClient":"Dupont","prenomClient":"Jean","emailClient":"jean.dupont@exemple.fr"}'
+
+# 201 Created (création authentifiée -> Location + ETag)
+curl -i -X POST "http://localhost:8081/api/v1/reservations" -H "Content-Type: application/json" -H "X-Agency-Id: agence1" -H "X-Agency-Secret: secret123" -d '{"offreId":"1","nomClient":"Dupont","prenomClient":"Jean","emailClient":"jean.dupont@exemple.fr"}'
+
+# 200 OK (lecture via l'URI Location)
+curl -i "http://localhost:8081/api/v1/reservations/res-101" -H "X-Agency-Id: agence1" -H "X-Agency-Secret: secret123"
+
+# 409 Conflict (offre déjà réservée)
+curl -i -X POST "http://localhost:8081/api/v1/reservations" -H "Content-Type: application/json" -H "X-Agency-Id: agence1" -H "X-Agency-Secret: secret123" -d '{"offreId":"1","nomClient":"Martin","prenomClient":"Paul","emailClient":"paul.martin@exemple.fr"}'
+
+# 404 Not Found (offre inexistante)
+curl -i -X POST "http://localhost:8081/api/v1/reservations" -H "Content-Type: application/json" -H "X-Agency-Id: agence1" -H "X-Agency-Secret: secret123" -d '{"offreId":"999","nomClient":"Dupont","prenomClient":"Jean","emailClient":"jean.dupont@exemple.fr"}'
+
+# 422 Unprocessable Entity (données invalides)
+curl -i -X POST "http://localhost:8081/api/v1/reservations" -H "Content-Type: application/json" -H "X-Agency-Id: agence1" -H "X-Agency-Secret: secret123" -d '{"offreId":"2","nomClient":"","prenomClient":"Jean","emailClient":"invalide"}'
+```
 
 ---
 

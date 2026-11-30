@@ -1,0 +1,63 @@
+A5.1 : 401 Unauthorized (sans authentification)
+curl -i -X POST "http://localhost:8081/api/v1/reservations" -H "Content-Type: application/json" -d '{"offreId":"1","nomClient":"Dupont","prenomClient":"Jean","emailClient":"jean.dupont@exemple.fr"}'
+
+HTTP/1.1 401 
+WWW-Authenticate: Agency
+Content-Type: application/problem+json
+Transfer-Encoding: chunked
+Date: Mon, 30 Nov 2026 09:23:32 GMT
+
+{"detail":"Authentification agence requise ou invalide.","instance":"/api/v1/reservations","status":401,"title":"Non autorise","type":"https://hotel.local/errors/unauthorized"}
+
+A5.1 : 201 Created (creation de la reservation)
+curl -i -X POST "http://localhost:8081/api/v1/reservations" -H "Content-Type: application/json" -H "X-Agency-Id: agence1" -H "X-Agency-Secret: secret123" -d '{"offreId":"1","nomClient":"Dupont","prenomClient":"Jean","emailClient":"jean.dupont@exemple.fr"}'
+
+HTTP/1.1 201 
+Location: /api/v1/reservations/res-101
+ETag: "1"
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 30 Nov 2026 09:23:32 GMT
+
+{"id":"res-101","offreId":"1","nomClient":"Dupont","prenomClient":"Jean","emailClient":"jean.dupont@exemple.fr","prixTotal":120.0,"statut":"CONFIRMEE"}
+
+A5.1 : 200 OK (lecture via l'URI Location)
+curl -i "http://localhost:8081/api/v1/reservations/res-101" -H "X-Agency-Id: agence1" -H "X-Agency-Secret: secret123"
+
+HTTP/1.1 200 
+ETag: "1"
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 30 Nov 2026 09:23:32 GMT
+
+{"id":"res-101","offreId":"1","nomClient":"Dupont","prenomClient":"Jean","emailClient":"jean.dupont@exemple.fr","prixTotal":120.0,"statut":"CONFIRMEE"}
+
+A5.1 : 409 Conflict (offre deja reservee)
+curl -i -X POST "http://localhost:8081/api/v1/reservations" -H "Content-Type: application/json" -H "X-Agency-Id: agence1" -H "X-Agency-Secret: secret123" -d '{"offreId":"1","nomClient":"Martin","prenomClient":"Paul","emailClient":"paul.martin@exemple.fr"}'
+
+HTTP/1.1 409 
+Content-Type: application/problem+json
+Transfer-Encoding: chunked
+Date: Mon, 30 Nov 2026 09:23:32 GMT
+
+{"detail":"L'offre 1 est deja reservee.","instance":"/api/v1/reservations","status":409,"title":"Conflit d'etat","type":"https://hotel.local/errors/conflict"}
+
+A5.1 : 404 Not Found (offre inexistante)
+curl -i -X POST "http://localhost:8081/api/v1/reservations" -H "Content-Type: application/json" -H "X-Agency-Id: agence1" -H "X-Agency-Secret: secret123" -d '{"offreId":"999","nomClient":"Dupont","prenomClient":"Jean","emailClient":"jean.dupont@exemple.fr"}'
+
+HTTP/1.1 404 
+Content-Type: application/problem+json
+Transfer-Encoding: chunked
+Date: Mon, 30 Nov 2026 09:23:32 GMT
+
+{"detail":"L'offre 999 n'existe pas.","instance":"/api/v1/reservations","status":404,"title":"Ressource introuvable","type":"https://hotel.local/errors/not-found"}
+
+A5.1 : 422 Unprocessable Entity (donnees invalides)
+curl -i -X POST "http://localhost:8081/api/v1/reservations" -H "Content-Type: application/json" -H "X-Agency-Id: agence1" -H "X-Agency-Secret: secret123" -d '{"offreId":"2","nomClient":"","prenomClient":"Jean","emailClient":"invalide"}'
+
+HTTP/1.1 422 
+Content-Type: application/problem+json
+Transfer-Encoding: chunked
+Date: Mon, 30 Nov 2026 09:23:32 GMT
+
+{"detail":"emailClient: L'email du client est invalide.; nomClient: Le nom du client est obligatoire.","instance":"/api/v1/reservations","status":422,"title":"Validation echouee","type":"https://hotel.local/errors/unprocessable-entity"}
