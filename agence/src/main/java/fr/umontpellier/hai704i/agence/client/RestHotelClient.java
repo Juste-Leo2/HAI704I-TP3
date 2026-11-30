@@ -3,7 +3,9 @@ package fr.umontpellier.hai704i.agence.client;
 import fr.umontpellier.hai704i.agence.domain.HotelClient;
 import fr.umontpellier.hai704i.agence.domain.IncidentFournisseur;
 import fr.umontpellier.hai704i.agence.domain.OffreAgence;
+import fr.umontpellier.hai704i.agence.domain.ReservationAgence;
 import fr.umontpellier.hai704i.agence.domain.ResultatRecherche;
+import fr.umontpellier.hai704i.agence.domain.ResultatReservationAgence;
 import java.io.IOException;
 import java.net.SocketTimeoutException;
 import java.net.http.HttpTimeoutException;
@@ -25,12 +27,16 @@ public class RestHotelClient implements HotelClient
 {
     private final RestClient restClient;
     private final String hotelUrl;
+    private final String agencyId;
+    private final String agencySecret;
 
     public RestHotelClient(
         RestClient.Builder builder,
         @Value("${agence.hotel.url}") String hotelUrl,
         @Value("${agence.hotel.connect-timeout-ms:2000}") int connectTimeoutMs,
-        @Value("${agence.hotel.read-timeout-ms:3000}") int readTimeoutMs
+        @Value("${agence.hotel.read-timeout-ms:3000}") int readTimeoutMs,
+        @Value("${agence.auth.agency-id:agence1}") String agencyId,
+        @Value("${agence.auth.agency-secret:secret123}") String agencySecret
     )
     {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
@@ -38,6 +44,8 @@ public class RestHotelClient implements HotelClient
         factory.setReadTimeout(Duration.ofMillis(readTimeoutMs));
 
         this.hotelUrl = hotelUrl;
+        this.agencyId = agencyId;
+        this.agencySecret = agencySecret;
         this.restClient = builder
             .baseUrl(hotelUrl)
             .requestFactory(factory)
@@ -102,6 +110,52 @@ public class RestHotelClient implements HotelClient
                 "Hotel injoignable"
             );
             return new ResultatRecherche(List.of(), incident, null);
+        }
+    }
+
+    @Override
+    public ResultatReservationAgence reserver(String offreId, String nomClient, String prenomClient, String emailClient, String idempotencyKey)
+    {
+        ReservationHotelRequestDto body = new ReservationHotelRequestDto(offreId, nomClient, prenomClient, emailClient);
+
+        try
+        {
+            RestClient.RequestBodySpec spec = restClient.post()
+                .uri("/api/v1/reservations")
+                .contentType(MediaType.APPLICATION_JSON)
+                .header("X-Agency-Id", agencyId)
+                .header("X-Agency-Secret", agencySecret);
+
+            if (idempotencyKey != null && !idempotencyKey.isBlank())
+            {
+                spec = spec.header("Idempotency-Key", idempotencyKey);
+            }
+
+            return spec.body(body)
+                .exchange((request, response) ->
+                {
+                    HttpStatusCode statut = response.getStatusCode();
+                    MediaType contentType = response.getHeaders().getContentType();
+
+                    if (statut.is2xxSuccessful())
+                    {
+                        ReservationHotelResponseDto res = response.bodyTo(ReservationHotelResponseDto.class);
+                        ReservationAgence r = new ReservationAgence(res.id(), res.offreId(), res.nomClient(), res.prenomClient(), res.emailClient(), res.prixTotal(), res.statut());
+                        boolean dejaExistante = statut.value() == 200;
+                        return new ResultatReservationAgence(r, dejaExistante, statut.value(), null);
+                    }
+
+                    String message = lireMessageErreur(response, statut.value(), contentType);
+                    return new ResultatReservationAgence(null, false, statut.value(), message);
+                });
+        }
+        catch (ResourceAccessException ex)
+        {
+            if (estTimeout(ex))
+            {
+                return new ResultatReservationAgence(null, false, 504, "Delai d'attente depasse vers l'hotel");
+            }
+            return new ResultatReservationAgence(null, false, 502, "Hotel injoignable");
         }
     }
 

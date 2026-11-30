@@ -127,6 +127,39 @@ class ReservationControllerTests
     }
 
     @Test
+    void rejeuAvecMemeCleIdempotenceRetourne200SansDoublon() throws Exception
+    {
+        String body = """
+            {
+              "offreId": "1",
+              "nomClient": "Dupont",
+              "prenomClient": "Jean",
+              "emailClient": "jean.dupont@exemple.fr"
+            }
+            """;
+
+        MvcResult premier = mockMvc.perform(post("/api/v1/reservations")
+                .header("X-Agency-Id", "agence1")
+                .header("X-Agency-Secret", "secret123")
+                .header("Idempotency-Key", "cle-test-123")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.id").value("res-101"))
+            .andReturn();
+
+        mockMvc.perform(post("/api/v1/reservations")
+                .header("X-Agency-Id", "agence1")
+                .header("X-Agency-Secret", "secret123")
+                .header("Idempotency-Key", "cle-test-123")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.id").value("res-101"))
+            .andExpect(jsonPath("$.statut").value("CONFIRMEE"));
+    }
+
+    @Test
     void creerAvecDonneesInvalidesRetourne422() throws Exception
     {
         String body = """

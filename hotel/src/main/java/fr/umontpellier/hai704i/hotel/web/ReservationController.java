@@ -2,6 +2,7 @@ package fr.umontpellier.hai704i.hotel.web;
 
 import fr.umontpellier.hai704i.hotel.domain.Reservation;
 import fr.umontpellier.hai704i.hotel.domain.ReservationService;
+import fr.umontpellier.hai704i.hotel.domain.ResultatCreation;
 import jakarta.validation.Valid;
 import java.net.URI;
 import org.springframework.http.ResponseEntity;
@@ -9,6 +10,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -24,16 +26,25 @@ public class ReservationController
     }
 
     @PostMapping
-    public ResponseEntity<ReservationDto> creer(@Valid @RequestBody CreateReservationRequest req)
+    public ResponseEntity<ReservationDto> creer(@Valid @RequestBody CreateReservationRequest req, @RequestHeader("X-Agency-Id") String agencyId, @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey)
     {
-        Reservation reservation = service.creer(req.offreId(), req.nomClient(), req.prenomClient(), req.emailClient());
+        String cle = null;
+        if (idempotencyKey != null && !idempotencyKey.isBlank())
+        {
+            cle = agencyId + ":" + idempotencyKey;
+        }
 
-        URI location = URI.create("/api/v1/reservations/" + reservation.getId());
+        ResultatCreation resultat = service.creer(req.offreId(), req.nomClient(), req.prenomClient(), req.emailClient(), cle);
+        Reservation reservation = resultat.reservation();
         String etag = "\"" + reservation.getVersion() + "\"";
 
-        return ResponseEntity.created(location)
-            .eTag(etag)
-            .body(ReservationDto.from(reservation));
+        if (resultat.dejaExistante())
+        {
+            return ResponseEntity.ok().eTag(etag).body(ReservationDto.from(reservation));
+        }
+
+        URI location = URI.create("/api/v1/reservations/" + reservation.getId());
+        return ResponseEntity.created(location).eTag(etag).body(ReservationDto.from(reservation));
     }
 
     @GetMapping("/{id}")

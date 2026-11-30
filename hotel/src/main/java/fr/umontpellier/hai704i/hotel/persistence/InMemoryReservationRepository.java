@@ -11,6 +11,7 @@ import org.springframework.stereotype.Repository;
 public class InMemoryReservationRepository implements ReservationRepository
 {
     private final Map<String, Reservation> reservations = new ConcurrentHashMap<>();
+    private final Map<String, String> idempotencyIndex = new ConcurrentHashMap<>();
     private final AtomicInteger sequence = new AtomicInteger(101);
 
     @Override
@@ -37,6 +38,23 @@ public class InMemoryReservationRepository implements ReservationRepository
             }
         }
         return false;
+    }
+
+    @Override
+    public Reservation findByIdempotencyKey(String cle)
+    {
+        String reservationId = idempotencyIndex.get(cle);
+        if (reservationId == null)
+        {
+            return null;
+        }
+        return reservations.get(reservationId);
+    }
+
+    @Override
+    public void saveIdempotencyKey(String cle, String reservationId)
+    {
+        idempotencyIndex.put(cle, reservationId);
     }
 
     @Override

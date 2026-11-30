@@ -8,5 +8,9 @@ public interface ReservationRepository
 
     boolean existsConfirmedByOffreId(String offreId);
 
+    Reservation findByIdempotencyKey(String cle);
+
+    void saveIdempotencyKey(String cle, String reservationId);
+
     String nextId();
 }

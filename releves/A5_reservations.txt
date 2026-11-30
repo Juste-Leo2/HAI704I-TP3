@@ -61,3 +61,47 @@ Transfer-Encoding: chunked
 Date: Mon, 30 Nov 2026 09:23:32 GMT
 
 {"detail":"emailClient: L'email du client est invalide.; nomClient: Le nom du client est obligatoire.","instance":"/api/v1/reservations","status":422,"title":"Validation echouee","type":"https://hotel.local/errors/unprocessable-entity"}
+
+A5.2 : 201 Created sur hotel avec Idempotency-Key
+curl -i -X POST "http://localhost:8081/api/v1/reservations" -H "Content-Type: application/json" -H "X-Agency-Id: agence1" -H "X-Agency-Secret: secret123" -H "Idempotency-Key: 550e8400-e29b-41d4-a716-446655440000" -d '{"offreId":"1","nomClient":"Dupont","prenomClient":"Jean","emailClient":"jean.dupont@exemple.fr"}'
+
+HTTP/1.1 201 
+Location: /api/v1/reservations/res-101
+ETag: "1"
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 30 Nov 2026 09:39:28 GMT
+
+{"id":"res-101","offreId":"1","nomClient":"Dupont","prenomClient":"Jean","emailClient":"jean.dupont@exemple.fr","prixTotal":120.0,"statut":"CONFIRMEE"}
+
+A5.2 : 200 OK (rejeu sur hotel avec la meme cle d'idempotence)
+curl -i -X POST "http://localhost:8081/api/v1/reservations" -H "Content-Type: application/json" -H "X-Agency-Id: agence1" -H "X-Agency-Secret: secret123" -H "Idempotency-Key: 550e8400-e29b-41d4-a716-446655440000" -d '{"offreId":"1","nomClient":"Dupont","prenomClient":"Jean","emailClient":"jean.dupont@exemple.fr"}'
+
+HTTP/1.1 200 
+ETag: "1"
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 30 Nov 2026 09:39:28 GMT
+
+{"id":"res-101","offreId":"1","nomClient":"Dupont","prenomClient":"Jean","emailClient":"jean.dupont@exemple.fr","prixTotal":120.0,"statut":"CONFIRMEE"}
+
+A5.2 : 201 Created via agence (propagation de Idempotency-Key vers hotel)
+curl -i -X POST "http://localhost:8091/api/v1/reservations" -H "Content-Type: application/json" -H "Idempotency-Key: 11111111-2222-3333-4444-555555555555" -d '{"offreId":"hotel1:2","nomClient":"Durand","prenomClient":"Claire","emailClient":"claire.durand@exemple.fr"}'
+
+HTTP/1.1 201 
+Location: /api/v1/reservations/hotel1:res-102
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 30 Nov 2026 09:39:29 GMT
+
+{"id":"hotel1:res-102","offreId":"hotel1:2","nomClient":"Durand","prenomClient":"Claire","emailClient":"claire.durand@exemple.fr","prixTotal":252.0,"statut":"CONFIRMEE"}
+
+A5.2 : 200 OK (rejeu via agence avec la meme cle d'idempotence)
+curl -i -X POST "http://localhost:8091/api/v1/reservations" -H "Content-Type: application/json" -H "Idempotency-Key: 11111111-2222-3333-4444-555555555555" -d '{"offreId":"hotel1:2","nomClient":"Durand","prenomClient":"Claire","emailClient":"claire.durand@exemple.fr"}'
+
+HTTP/1.1 200 
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Mon, 30 Nov 2026 09:39:29 GMT
+
+{"id":"hotel1:res-102","offreId":"hotel1:2","nomClient":"Durand","prenomClient":"Claire","emailClient":"claire.durand@exemple.fr","prixTotal":252.0,"statut":"CONFIRMEE"}

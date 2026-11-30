@@ -14,8 +14,17 @@ public class ReservationService
         this.offreRepository = offreRepository;
     }
 
-    public Reservation creer(String offreId, String nomClient, String prenomClient, String emailClient)
+    public ResultatCreation creer(String offreId, String nomClient, String prenomClient, String emailClient, String cleIdempotence)
     {
+        if (cleIdempotence != null && !cleIdempotence.isBlank())
+        {
+            Reservation existante = reservationRepository.findByIdempotencyKey(cleIdempotence);
+            if (existante != null)
+            {
+                return new ResultatCreation(existante, true);
+            }
+        }
+
         Offre offre = offreRepository.findById(offreId);
         if (offre == null)
         {
@@ -29,7 +38,14 @@ public class ReservationService
 
         String id = reservationRepository.nextId();
         Reservation reservation = new Reservation(id, offreId, nomClient, prenomClient, emailClient, offre.prix());
-        return reservationRepository.save(reservation);
+        Reservation enregistree = reservationRepository.save(reservation);
+
+        if (cleIdempotence != null && !cleIdempotence.isBlank())
+        {
+            reservationRepository.saveIdempotencyKey(cleIdempotence, enregistree.getId());
+        }
+
+        return new ResultatCreation(enregistree, false);
     }
 
     public Reservation trouverParId(String id)

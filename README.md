@@ -216,6 +216,22 @@ curl -i -X POST "http://localhost:8081/api/v1/reservations" -H "Content-Type: ap
 curl -i -X POST "http://localhost:8081/api/v1/reservations" -H "Content-Type: application/json" -H "X-Agency-Id: agence1" -H "X-Agency-Secret: secret123" -d '{"offreId":"2","nomClient":"","prenomClient":"Jean","emailClient":"invalide"}'
 ```
 
+### A5.2 — Idempotence (Idempotency-Key) et propagation via l'agence
+
+- **Côté hôtel** : ReservationController lit l'en-tête Idempotency-Key et l'associe à l'agence (agencyId:idempotencyKey) dans InMemoryReservationRepository. Avant toute vérification de conflit (409), ReservationService vérifie si cette clé existe déjà : si oui, il renvoie la réservation existante avec 200 OK au lieu de 201 Created, sans créer de doublon.
+- **Côté agence** : AgenceReservationController (POST /api/v1/reservations sur le port 8091) extrait l'identifiant d'offre depuis l'ID composite (hotel1:2 -> 2), transmet Idempotency-Key à RestHotelClient, applique la marge (x 1.20) et restitue le statut exact (201 ou 200).
+
+Commandes de vérification (archivées à la suite dans [releves/A5_reservations.txt](releves/A5_reservations.txt)) :
+```bash
+# 201 Created puis rejeu 200 OK sur hotel
+curl -i -X POST "http://localhost:8081/api/v1/reservations" -H "Content-Type: application/json" -H "X-Agency-Id: agence1" -H "X-Agency-Secret: secret123" -H "Idempotency-Key: 550e8400-e29b-41d4-a716-446655440000" -d '{"offreId":"1","nomClient":"Dupont","prenomClient":"Jean","emailClient":"jean.dupont@exemple.fr"}'
+curl -i -X POST "http://localhost:8081/api/v1/reservations" -H "Content-Type: application/json" -H "X-Agency-Id: agence1" -H "X-Agency-Secret: secret123" -H "Idempotency-Key: 550e8400-e29b-41d4-a716-446655440000" -d '{"offreId":"1","nomClient":"Dupont","prenomClient":"Jean","emailClient":"jean.dupont@exemple.fr"}'
+
+# 201 Created puis rejeu 200 OK via agence (propagation de Idempotency-Key)
+curl -i -X POST "http://localhost:8091/api/v1/reservations" -H "Content-Type: application/json" -H "Idempotency-Key: 11111111-2222-3333-4444-555555555555" -d '{"offreId":"hotel1:2","nomClient":"Durand","prenomClient":"Claire","emailClient":"claire.durand@exemple.fr"}'
+curl -i -X POST "http://localhost:8091/api/v1/reservations" -H "Content-Type: application/json" -H "Idempotency-Key: 11111111-2222-3333-4444-555555555555" -d '{"offreId":"hotel1:2","nomClient":"Durand","prenomClient":"Claire","emailClient":"claire.durand@exemple.fr"}'
+```
+
 ---
 
 ## Licence
