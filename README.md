@@ -263,6 +263,36 @@ curl -i -X DELETE "http://localhost:8081/api/v1/reservations/res-101" -H "X-Agen
 
 ---
 
+## A7 - L'API de l'agence, et le comparateur
+
+- **Projet séparé `comparateur/`** : processus client distinct qui interroge plusieurs agences configurées dans `comparateur/src/main/resources/application.properties` (`AgencesProperties` : `Agence Soleil` sur `8091`, `Agence Evasion` sur `8092`).
+- **Agrégation, marges et tolérance aux pannes** : `ComparateurService` appelle les agences via `RestAgenceClient`, regroupe les offres et les trie par prix croissant (`144.0` vs `162.0 EUR` pour une même chambre selon la marge de l'agence). Si une agence est arrêtée, le comparateur rend les offres disponibles et signale l'incident.
+
+Commandes PowerShell pour lancer les 5 processus en parallèle (2 hôtels, 2 agences aux marges différentes, 1 comparateur) :
+```powershell
+# Terminal 1 : Hôtel 1 (port 8081)
+cd hotel ; .\mvnw.cmd spring-boot:run
+
+# Terminal 2 : Hôtel 2 (port 8082)
+cd hotel ; .\mvnw.cmd spring-boot:run "-Dspring-boot.run.arguments=--server.port=8082 --hotel.nom=Hotel-Belvedere"
+
+# Terminal 3 : Agence Soleil (port 8091, marge 1.20)
+cd agence ; .\mvnw.cmd spring-boot:run
+
+# Terminal 4 : Agence Evasion (port 8092, marge 1.35)
+cd agence ; .\mvnw.cmd spring-boot:run "-Dspring-boot.run.arguments=--server.port=8092 --agence.nom=Agence-Evasion --agence.marge=1.35"
+
+# Terminal 5 : Comparateur
+cd comparateur ; .\mvnw.cmd spring-boot:run
+```
+
+| Capture | Observation |
+| :--- | :--- |
+| ![A7 - Deux hôtels, deux agences, deux prix](docs/A7_1.jpg) | Les 5 processus tournent simultanément : les 8 offres sont triées par prix et la même chambre apparaît à deux tarifs selon l'agence (`144.0` vs `162.0 EUR`, `252.0` vs `283.5 EUR`). |
+| ![A7 - Une agence arrêtée](docs/A7_2.jpg) | `Agence-Evasion` (`8092`) arrêtée : le comparateur rend toujours les 4 offres d'`Agence Soleil` et signale `! Agence Evasion : Agence injoignable`. |
+
+---
+
 ## Licence
 
 Ce projet est distribué sous licence **Apache 2.0**. Consultez le fichier [LICENSE](LICENSE) pour plus de détails.
