@@ -5,9 +5,11 @@ import fr.umontpellier.hai704i.hotel.domain.ReservationRepository;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Repository;
 
 @Repository
+@ConditionalOnProperty(name = "hotel.persistence", havingValue = "memory")
 public class InMemoryReservationRepository implements ReservationRepository
 {
     private final Map<String, Reservation> reservations = new ConcurrentHashMap<>();

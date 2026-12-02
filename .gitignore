@@ -1,1 +1,4 @@
 /rapport/
+donnees/
+*.mv.db
+*.trace.db
