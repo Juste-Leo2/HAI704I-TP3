@@ -293,6 +293,51 @@ cd comparateur ; .\mvnw.cmd spring-boot:run
 
 ---
 
+## A8 - Une application utilisable, et sa persistance
+
+### A8.1 — De la mémoire à JPA/H2
+
+- **Persistance JPA/H2** (hotel/persistence) : ajout des entités OffreEntity, ReservationEntity et IdempotencyKeyEntity, des dépôts Spring Data JPA (SpringDataOffreRepository, SpringDataReservationRepository, SpringDataIdempotencyRepository) et des adaptateurs JpaOffreRepository et JpaReservationRepository derrière les interfaces existantes OffreRepository et ReservationRepository.
+- **Séparation stricte** : aucune classe de domain/ ni de web/ n'a été modifiée pour ce passage en base, et aucune entité @Entity n'est exposée dans les réponses HTTP.
+- **Survie au redémarrage** : la base H2 est stockée sur disque (jdbc:h2:file:./donnees/hoteldb-${server.port} avec spring.jpa.hibernate.ddl-auto=update) et JpaReservationRepository persiste et recharge les réservations depuis la table reservations :
+
+```java
+@Repository
+@ConditionalOnProperty(name = "hotel.persistence", havingValue = "jpa", matchIfMissing = true)
+public class JpaReservationRepository implements ReservationRepository
+{
+    @Override
+    public Reservation save(Reservation reservation)
+    {
+        ReservationEntity saved = reservationJpa.save(ReservationEntity.fromDomain(reservation));
+        return saved.toDomain();
+    }
+
+    @Override
+    public Reservation findById(String id)
+    {
+        ReservationEntity entity = reservationJpa.findById(id).orElse(null);
+        return entity == null ? null : entity.toDomain();
+    }
+}
+```
+
+### A8.2 — L'interface en ligne de commande (CLI)
+
+- **Relais consultation côté agence** : ajout de GET /api/v1/reservations/{idComposite} dans AgenceReservationController (et RestHotelClient) pour retrouver une réservation par sa référence.
+- **Console interactive** (ConsoleComparateur dans comparateur/cli, inspirée des TP1 et TP2) : menu en boucle (1: chercher, 2: reserver, 3: consulter une reservation, 4: quitter) sans aucune construction d'URL ni manipulation de codes HTTP (gérés dans RestAgenceClient).
+- **Coexistence avec A7** : ComparateurRunner reste activable via --comparateur.mode=a7, tandis que la CLI interactive se lance par défaut (trace complète archivée dans [releves/A8_trace.txt](releves/A8_trace.txt)).
+
+```bash
+# Lancer la CLI interactive (mode par défaut)
+cd comparateur && ./mvnw spring-boot:run
+
+# Relancer la vérification automatique A7
+cd comparateur && ./mvnw spring-boot:run -Dspring-boot.run.arguments="--comparateur.mode=a7"
+```
+
+---
+
 ## Licence
 
 Ce projet est distribué sous licence **Apache 2.0**. Consultez le fichier [LICENSE](LICENSE) pour plus de détails.

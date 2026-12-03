@@ -148,6 +148,41 @@ public class RestHotelClient implements HotelClient
         }
     }
 
+    @Override
+    public ResultatReservationAgence trouverReservation(String reservationId)
+    {
+        try
+        {
+            return restClient.get()
+                .uri("/api/v1/reservations/" + reservationId)
+                .header("X-Agency-Id", agencyId)
+                .header("X-Agency-Secret", agencySecret)
+                .exchange((request, response) ->
+                {
+                    HttpStatusCode statut = response.getStatusCode();
+                    MediaType contentType = response.getHeaders().getContentType();
+
+                    if (statut.is2xxSuccessful())
+                    {
+                        ReservationHotelResponseDto res = response.bodyTo(ReservationHotelResponseDto.class);
+                        ReservationAgence r = new ReservationAgence(res.id(), res.offreId(), res.nomClient(), res.prenomClient(), res.emailClient(), res.prixTotal(), res.statut());
+                        return new ResultatReservationAgence(r, false, statut.value(), null);
+                    }
+
+                    String message = lireMessageErreur(response, statut.value(), contentType);
+                    return new ResultatReservationAgence(null, false, statut.value(), message);
+                });
+        }
+        catch (ResourceAccessException ex)
+        {
+            if (estTimeout(ex))
+            {
+                return new ResultatReservationAgence(null, false, 504, "Delai d'attente depasse vers l'hotel");
+            }
+            return new ResultatReservationAgence(null, false, 502, "Hotel injoignable");
+        }
+    }
+
     private String construireUri(
         String ville,
         LocalDate dateDebut,

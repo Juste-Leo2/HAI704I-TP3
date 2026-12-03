@@ -1,0 +1,62 @@
+u.h.c.ComparateurApplication           : Started ComparateurApplication in 3.42 seconds (process running for 4.373)
+
+1: chercher
+2: reserver
+3: consulter une reservation
+4: quitter
+> 1
+ville [Montpellier] : 
+date d'arrivee (AAAA-MM-JJ, vide = aucune) : 
+date de depart (AAAA-MM-JJ, vide = aucune) : 
+nombre de personnes [2] : 
+! Agence Soleil -> hotel3 : Hotel injoignable
+! Agence Evasion -> hotel3 : Hotel injoignable
+N°   REF          AGENCE             HOTEL              VILLE          PERS.        PRIX
+1    hotel1:1     Agence Soleil      Hotel du Parc      Montpellier    2        144.00 EUR
+2    hotel2:1     Agence Soleil      Hotel-Soleil       Montpellier    2        144.00 EUR
+3    hotel1:1     Agence-Evasion     Hotel du Parc      Montpellier    2        162.00 EUR
+4    hotel2:1     Agence-Evasion     Hotel-Soleil       Montpellier    2        162.00 EUR
+5    hotel1:2     Agence Soleil      Hotel du Parc      Montpellier    4        252.00 EUR
+6    hotel2:2     Agence Soleil      Hotel-Soleil       Montpellier    4        252.00 EUR
+7    hotel1:2     Agence-Evasion     Hotel du Parc      Montpellier    4        283.50 EUR
+8    hotel2:2     Agence-Evasion     Hotel-Soleil       Montpellier    4        283.50 EUR
+
+1: chercher
+2: reserver
+3: consulter une reservation
+4: quitter
+> 3
+reference de la reservation [hotel1:res-101] : 
+! Reservation introuvable : hotel1:res-101
+
+1: chercher
+2: reserver
+3: consulter une reservation
+4: quitter
+> 2
+numero de l'offre (1 a 8) [1] : 
+nom du client [Dupont] : 
+prenom du client [Jean] : 
+email du client [jean.dupont@exemple.fr] : 
+reservation hotel1:res-101 confirmee (144.0 EUR, statut=CONFIRMEE)
+
+1: chercher
+2: reserver
+3: consulter une reservation
+4: quitter
+> 3
+reference de la reservation [hotel1:res-101] : 
+- hotel1:res-101 | offre=hotel1:1 | Dupont Jean | 144.0 EUR | CONFIRMEE
+
+1: chercher
+2: reserver
+3: consulter une reservation
+4: quitter
+> 4
+au revoir
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  01:30 min
+[INFO] Finished at: 2026-12-03T09:59:26+01:00
+[INFO] ------------------------------------------------------------------------

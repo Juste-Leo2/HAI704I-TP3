@@ -5,9 +5,11 @@ import fr.umontpellier.hai704i.comparateur.domain.IncidentAgence;
 import fr.umontpellier.hai704i.comparateur.domain.OffreComparee;
 import fr.umontpellier.hai704i.comparateur.domain.ResultatComparaison;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 @Component
+@ConditionalOnProperty(name = "comparateur.mode", havingValue = "a7")
 public class ComparateurRunner implements CommandLineRunner
 {
     private final ComparateurService service;

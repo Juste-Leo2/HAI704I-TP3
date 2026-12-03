@@ -4,7 +4,9 @@ import fr.umontpellier.hai704i.comparateur.domain.AgenceClient;
 import fr.umontpellier.hai704i.comparateur.domain.AgenceConfig;
 import fr.umontpellier.hai704i.comparateur.domain.IncidentAgence;
 import fr.umontpellier.hai704i.comparateur.domain.OffreComparee;
+import fr.umontpellier.hai704i.comparateur.domain.ReservationComparateur;
 import fr.umontpellier.hai704i.comparateur.domain.ResultatComparaison;
+import fr.umontpellier.hai704i.comparateur.domain.ResultatReservationComparateur;
 import java.net.SocketTimeoutException;
 import java.net.http.HttpTimeoutException;
 import java.time.Duration;
@@ -13,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.ResourceAccessException;
@@ -56,6 +59,63 @@ public class RestAgenceClient implements AgenceClient
         {
             String cause = estTimeout(ex) ? "Delai d'attente depasse" : "Agence injoignable";
             return new ResultatComparaison(List.of(), List.of(new IncidentAgence(agence.nom(), cause)));
+        }
+    }
+
+    @Override
+    public ResultatReservationComparateur reserver(AgenceConfig agence, String offreId, String nomClient, String prenomClient, String emailClient, String idempotencyKey)
+    {
+        ReservationAgenceRequestDto body = new ReservationAgenceRequestDto(offreId, nomClient, prenomClient, emailClient);
+
+        try
+        {
+            return restClient.post()
+                .uri(agence.url() + "/api/v1/reservations")
+                .contentType(MediaType.APPLICATION_JSON)
+                .header("Idempotency-Key", idempotencyKey)
+                .body(body)
+                .exchange((request, response) ->
+                {
+                    HttpStatusCode statut = response.getStatusCode();
+                    if (statut.is2xxSuccessful())
+                    {
+                        ReservationAgenceResponseDto r = response.bodyTo(ReservationAgenceResponseDto.class);
+                        ReservationComparateur res = new ReservationComparateur(r.id(), r.offreId(), r.nomClient(), r.prenomClient(), r.emailClient(), r.prixTotal(), r.statut());
+                        return new ResultatReservationComparateur(true, res, null);
+                    }
+                    return new ResultatReservationComparateur(false, null, "Refus de l'agence (HTTP " + statut.value() + ")");
+                });
+        }
+        catch (ResourceAccessException ex)
+        {
+            String cause = estTimeout(ex) ? "Delai d'attente depasse" : "Agence injoignable";
+            return new ResultatReservationComparateur(false, null, cause);
+        }
+    }
+
+    @Override
+    public ResultatReservationComparateur trouverReservation(AgenceConfig agence, String reservationId)
+    {
+        try
+        {
+            return restClient.get()
+                .uri(agence.url() + "/api/v1/reservations/" + reservationId)
+                .exchange((request, response) ->
+                {
+                    HttpStatusCode statut = response.getStatusCode();
+                    if (statut.is2xxSuccessful())
+                    {
+                        ReservationAgenceResponseDto r = response.bodyTo(ReservationAgenceResponseDto.class);
+                        ReservationComparateur res = new ReservationComparateur(r.id(), r.offreId(), r.nomClient(), r.prenomClient(), r.emailClient(), r.prixTotal(), r.statut());
+                        return new ResultatReservationComparateur(true, res, null);
+                    }
+                    return new ResultatReservationComparateur(false, null, "Reservation introuvable");
+                });
+        }
+        catch (ResourceAccessException ex)
+        {
+            String cause = estTimeout(ex) ? "Delai d'attente depasse" : "Agence injoignable";
+            return new ResultatReservationComparateur(false, null, cause);
         }
     }
 

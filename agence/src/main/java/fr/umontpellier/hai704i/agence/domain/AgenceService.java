@@ -100,4 +100,35 @@ public class AgenceService
         );
         return new ResultatReservationAgence(avecMarge, res.dejaExistante(), res.statutHttp(), null);
     }
+
+    public ResultatReservationAgence trouverReservation(String idComposite)
+    {
+        String cibleHotelId = hotelId;
+        String reservationIdHotel = idComposite;
+
+        int sep = idComposite.indexOf(':');
+        if (sep > 0)
+        {
+            cibleHotelId = idComposite.substring(0, sep);
+            reservationIdHotel = idComposite.substring(sep + 1);
+        }
+
+        ResultatReservationAgence res = hotelClient.trouverReservation(reservationIdHotel);
+        if (res.reservation() == null)
+        {
+            return res;
+        }
+
+        ReservationAgence r = res.reservation();
+        ReservationAgence avecMarge = new ReservationAgence(
+            cibleHotelId + ":" + r.id(),
+            cibleHotelId + ":" + r.offreId(),
+            r.nomClient(),
+            r.prenomClient(),
+            r.emailClient(),
+            r.prixTotal() * marge,
+            r.statut()
+        );
+        return new ResultatReservationAgence(avecMarge, false, res.statutHttp(), null);
+    }
 }
