@@ -11,7 +11,7 @@
 
 ## 1. Démonstration
 
-Une vidéo complète de démonstration multi-processus (2 Hôtels, 2 Agences, Comparateur CLI et Interface Graphique Swing) est incluse dans le dépôt :
+La vidéo complète de démonstration (2 Hôtels, 2 Agences, Comparateur CLI et Interface Graphique Swing) est incluse dans le dépôt :
 
 [![Démonstration Vidéo - Réservation d'Hôtels REST](video/preview.png)](video/demonstration.mp4)
 
@@ -23,7 +23,7 @@ Une vidéo complète de démonstration multi-processus (2 Hôtels, 2 Agences, Co
 ## 2. Environnement et Prérequis
 
 - **Java :** JDK **17** (validé sur `17.0.12`).
-- **Maven :** Maven **3.9+** (le wrapper `.\mvnw.cmd` / `./mvnw` est fourni dans chaque projet).
+- **Maven :** Maven **3.9+** ( `.\mvnw.cmd` / `./mvnw` est fourni dans chaque dossier).
 - **Outils :** `curl` (`curl.exe` sous Windows PowerShell) et Bruno (pour les requêtes A0).
 - **IDE utilisé :** [Antigravity IDE](https://antigravity.google/product/antigravity-ide/).
 - **Spring Boot :** `4.1.2` (`hotel/`) et `4.1.3` (`agence/`, `comparateur/`).
@@ -40,10 +40,11 @@ curl.exe --version   # ou curl --version sous Linux / macOS / pwsh
 
 Le système repose sur **trois processus indépendants** communicant en REST sur HTTP/JSON (sans code métier ni base de données partagés) :
 
+- **[contrat.md](contrat.md)** : Spécification HTTP/JSON commune (routes, en-têtes et codes d'erreur) entre Hôtel et Agence.
 - **`hotel/`** : Serveur REST fournisseur (ports `8081`+). Expose les offres, photos et réservations avec authentification agence, idempotence (`Idempotency-Key`), concurrence optimiste (`ETag` / `If-Match`) et persistance **JPA / H2**.
 - **`agence/`** : Serveur REST intermédiaire et client des hôtels (ports `8091`+). Interroge plusieurs hôtels configurés, applique sa marge, gère les pannes partielles et relaie les réservations.
-- **`comparateur/`** : Client final. Interroge plusieurs agences, agrège et trie les offres par prix croissant, et propose une **console CLI** (par défaut) ainsi qu'une **interface graphique Swing** (Partie F — Bonus).
-- **`releves/`** : Traces HTTP `curl` des étapes A0, A2, A3, A5 et A8.
+- **`comparateur/`** : Client final. Interroge plusieurs agences, agrège et trie les offres par prix croissant, et propose une **console CLI** (par défaut) ainsi qu'une **interface graphique Swing** (Partie F - Bonus).
+- **`releves/`** : Traces HTTP des étapes A0, A2, A3 et A5 et interface CLI pour A8.
 - **`bruno/`** : Collection Bruno (étape A0).
 - **`video/`** : Vidéo de démonstration (`demonstration.mp4`).
 
@@ -97,6 +98,8 @@ HAI704I-TP3/
 
 ## 4. Compilation et Tests
 
+> **Note (Windows / Linux) :** Les commandes ci-dessous sont écrites pour **Windows PowerShell** (`.\mvnw.cmd` et séparateur `;`). Sous **Linux / macOS**, remplacez `.\mvnw.cmd` par `./mvnw`, `;` par `&&`, et `curl.exe` par `curl`.
+
 Exécuter dans l'ordre depuis la racine du dépôt :
 
 ```powershell
@@ -109,18 +112,12 @@ cd comparateur ; .\mvnw.cmd test ; cd ..
 
 ## 5. Configuration et Jeu de Données
 
-- **Hôtels (`hotel/src/main/resources/application.properties`) :**
-  - Port par défaut : `8081` (`Hotel du Parc`, `Montpellier`).
-  - Offres initialisées automatiquement si la base est vide : offre `1` (Montpellier, 2 pers., `120.0 EUR`), offre `2` (Montpellier, 4 pers., `210.0 EUR`), offre `3` (Paris, 1 pers., `95.0 EUR`).
-  - Secret d'agence : `hotel.auth.agency-id=agence1`, `hotel.auth.agency-secret=secret123`.
-  - Base H2 (mode fichier) : `jdbc:h2:file:./donnees/hoteldb-${server.port}` (`hotel.persistence=jpa`).  
-    *Pour repartir d'une base vide :* arrêter les serveurs hôtel et supprimer le dossier `hotel/donnees/`.
-- **Agences (`agence/src/main/resources/application.properties`) :**
-  - Port par défaut : `8091` (`Agence Soleil`, marge `1.20`).
-  - Liste des hôtels : `agence.hotels[0..2]` (`8081`, `8082`, `8083`).
-  - Secret envoyé aux hôtels : `agence.auth.agency-id` et `agence.auth.agency-secret`.
-- **Comparateur (`comparateur/src/main/resources/application.properties`) :**
-  - Liste des agences : `Agence Soleil` (`http://localhost:8091`) et `Agence-Evasion` (`http://localhost:8092`).
+- **Hôtels** (`hotel/src/main/resources/application.properties`) : Hotel du Parc sur le port 8081 par défaut (et Hotel-Belvedere sur 8082 en argument), authentification `agence1` / `secret123` et base H2 sur disque (`jdbc:h2:file:./donnees/hoteldb-${server.port}`). Pour repartir d'une base vide, arrêter les hôtels et supprimer le dossier `hotel/donnees/`.
+  - Offre 1 : Montpellier, 2 personnes, du 2026-12-01 au 2026-12-05, 120.0 EUR.
+  - Offre 2 : Montpellier, 4 personnes, du 2026-12-01 au 2026-12-10, 210.0 EUR.
+  - Offre 3 : Paris, 1 personne, du 2026-12-03 au 2026-12-08, 95.0 EUR.
+- **Agences** (`agence/src/main/resources/application.properties`) : Agence Soleil sur 8091 (marge 1.20) et Agence-Evasion sur 8092 (marge 1.35), configurées sur les hôtels 8081, 8082 et 8083 avec le secret envoyé aux hôtels.
+- **Comparateur** (`comparateur/src/main/resources/application.properties`) : interroge Agence Soleil (8091) et Agence-Evasion (8092).
 
 ---
 
@@ -146,14 +143,14 @@ cd agence ; .\mvnw.cmd spring-boot:run
 cd agence ; .\mvnw.cmd spring-boot:run "-Dspring-boot.run.arguments=--server.port=8092 --agence.nom=Agence-Evasion --agence.marge=1.35"
 ```
 
-### 3. Démarrer le Comparateur CLI (A8 — mode par défaut)
+### 3. Démarrer le Comparateur CLI (A8 : mode par défaut)
 ```powershell
 # Terminal 5 : Console interactive
 cd comparateur ; .\mvnw.cmd spring-boot:run
 ```
 Menu : `1: chercher`, `2: reserver`, `3: consulter une reservation`, `4: quitter` (valeurs par défaut pré-remplies avec `Entrée`).
 
-### 4. (Bonus — Partie F) Démarrer l'Interface Graphique Swing
+### 4. (Bonus - Partie F) Démarrer l'Interface Graphique Swing
 ```powershell
 cd comparateur ; .\mvnw.cmd spring-boot:run "-Dspring-boot.run.arguments=--comparateur.mode=gui"
 ```

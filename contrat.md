@@ -135,7 +135,7 @@ Si `If-Match` ne correspond pas : `412 Precondition Failed`.
 `DELETE /api/v1/reservations/{id}`
 Headers requis : `X-Agency-Id`, `X-Agency-Secret`.
 
-Réponse : `204 No Content` (ou `200 OK` avec statut `ANNULEE`). Doit rester idempotent si appelé plusieurs fois.
+Réponse : `204 No Content` (la réservation passe au statut `ANNULEE` en base et libère l'offre). Doit rester idempotent si appelé plusieurs fois.
 
 ---
 
