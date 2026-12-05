@@ -103,14 +103,14 @@ public class RestHotelClient implements HotelClient
     }
 
     @Override
-    public ResultatReservationAgence reserver(String offreId, String nomClient, String prenomClient, String emailClient, String idempotencyKey)
+    public ResultatReservationAgence reserver(String targetUrl, String offreId, String nomClient, String prenomClient, String emailClient, String idempotencyKey)
     {
         ReservationHotelRequestDto body = new ReservationHotelRequestDto(offreId, nomClient, prenomClient, emailClient);
 
         try
         {
             RestClient.RequestBodySpec spec = restClient.post()
-                .uri("/api/v1/reservations")
+                .uri(targetUrl + "/api/v1/reservations")
                 .contentType(MediaType.APPLICATION_JSON)
                 .header("X-Agency-Id", agencyId)
                 .header("X-Agency-Secret", agencySecret);
@@ -149,12 +149,12 @@ public class RestHotelClient implements HotelClient
     }
 
     @Override
-    public ResultatReservationAgence trouverReservation(String reservationId)
+    public ResultatReservationAgence trouverReservation(String targetUrl, String reservationId)
     {
         try
         {
             return restClient.get()
-                .uri("/api/v1/reservations/" + reservationId)
+                .uri(targetUrl + "/api/v1/reservations/" + reservationId)
                 .header("X-Agency-Id", agencyId)
                 .header("X-Agency-Secret", agencySecret)
                 .exchange((request, response) ->

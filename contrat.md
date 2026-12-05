@@ -174,12 +174,7 @@ Réponse `200 OK` (même en cas de panne partielle d'un hôtel) :
 ```
 Si tous les hôtels sont en panne : `502 Bad Gateway` (ou `504 Gateway Timeout`).
 
-### 3.2. Détail d'une offre agence
-`GET /api/v1/offres/{idComposite}`
-
-Réponse `200 OK` : même objet offre que dans la liste.
-
-### 3.3. Créer une réservation via l'agence
+### 3.2. Créer une réservation via l'agence
 `POST /api/v1/reservations`
 Header transmis : `Idempotency-Key: <uuid>`.
 
@@ -206,7 +201,7 @@ Réponse `201 Created` (ou `200 OK` si rejeu) :
 }
 ```
 
-### 3.4. Consulter une réservation via l'agence
+### 3.3. Consulter une réservation via l'agence
 `GET /api/v1/reservations/{idComposite}`
 
 Réponse `200 OK` : même objet réservation que ci-dessus.

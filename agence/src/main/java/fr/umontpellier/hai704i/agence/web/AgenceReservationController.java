@@ -33,8 +33,7 @@ public class AgenceReservationController
 
         if (resultat.reservation() == null)
         {
-            ProblemDetail pb = ProblemDetail.forStatusAndDetail(HttpStatusCode.valueOf(resultat.statutHttp()), resultat.messageErreur());
-            return ResponseEntity.status(resultat.statutHttp()).body(pb);
+            return reponseErreurAmont(resultat.statutHttp(), resultat.messageErreur());
         }
 
         if (resultat.dejaExistante())
@@ -53,10 +52,17 @@ public class AgenceReservationController
 
         if (resultat.reservation() == null)
         {
-            ProblemDetail pb = ProblemDetail.forStatusAndDetail(HttpStatusCode.valueOf(resultat.statutHttp()), resultat.messageErreur());
-            return ResponseEntity.status(resultat.statutHttp()).body(pb);
+            return reponseErreurAmont(resultat.statutHttp(), resultat.messageErreur());
         }
 
         return ResponseEntity.ok(resultat.reservation());
+    }
+
+    private ResponseEntity<ProblemDetail> reponseErreurAmont(int statutHotel, String message)
+    {
+        // Une erreur 5xx (hors 504 timeout) ou 401 cote hotel est traduite en 502 Bad Gateway
+        int statutAgence = (statutHotel == 401 || (statutHotel >= 500 && statutHotel != 504)) ? 502 : statutHotel;
+        ProblemDetail pb = ProblemDetail.forStatusAndDetail(HttpStatusCode.valueOf(statutAgence), message);
+        return ResponseEntity.status(statutAgence).body(pb);
     }
 }

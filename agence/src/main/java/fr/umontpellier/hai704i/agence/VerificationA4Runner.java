@@ -4,9 +4,11 @@ import fr.umontpellier.hai704i.agence.domain.AgenceService;
 import fr.umontpellier.hai704i.agence.domain.OffreAgence;
 import fr.umontpellier.hai704i.agence.domain.ResultatRecherche;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 @Component
+@ConditionalOnProperty(name = "agence.verification-a4", havingValue = "true")
 public class VerificationA4Runner implements CommandLineRunner
 {
     private final AgenceService agenceService;

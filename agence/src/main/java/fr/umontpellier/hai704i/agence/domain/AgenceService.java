@@ -82,7 +82,13 @@ public class AgenceService
             offreIdHotel = offreIdComposite.substring(sep + 1);
         }
 
-        ResultatReservationAgence res = hotelClient.reserver(offreIdHotel, nomClient, prenomClient, emailClient, idempotencyKey);
+        String hotelUrl = trouverUrlHotel(cibleHotelId);
+        if (hotelUrl == null)
+        {
+            return new ResultatReservationAgence(null, false, 404, "Hotel inconnu : " + cibleHotelId);
+        }
+
+        ResultatReservationAgence res = hotelClient.reserver(hotelUrl, offreIdHotel, nomClient, prenomClient, emailClient, idempotencyKey);
         if (res.reservation() == null)
         {
             return res;
@@ -113,7 +119,13 @@ public class AgenceService
             reservationIdHotel = idComposite.substring(sep + 1);
         }
 
-        ResultatReservationAgence res = hotelClient.trouverReservation(reservationIdHotel);
+        String hotelUrl = trouverUrlHotel(cibleHotelId);
+        if (hotelUrl == null)
+        {
+            return new ResultatReservationAgence(null, false, 404, "Hotel inconnu : " + cibleHotelId);
+        }
+
+        ResultatReservationAgence res = hotelClient.trouverReservation(hotelUrl, reservationIdHotel);
         if (res.reservation() == null)
         {
             return res;
@@ -130,5 +142,18 @@ public class AgenceService
             r.statut()
         );
         return new ResultatReservationAgence(avecMarge, false, res.statutHttp(), null);
+    }
+
+    private String trouverUrlHotel(String cibleHotelId)
+    {
+        List<HotelConfig> hotels = hotelRegistry.getHotels();
+        for (int i = 0; i < hotels.size(); i++)
+        {
+            if (hotels.get(i).id().equals(cibleHotelId))
+            {
+                return hotels.get(i).url();
+            }
+        }
+        return null;
     }
 }
