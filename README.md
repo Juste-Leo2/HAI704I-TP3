@@ -54,6 +54,7 @@ Le système repose sur **trois processus indépendants** communicant en REST sur
 
 ```text
 HAI704I-TP3/
+├── Compte-Rendu.pdf
 ├── contrat.md                                  # Spécification HTTP commune (API Hôtel / Agence)
 ├── bruno/                                      # Collection Bruno (A0)
 ├── releves/                                    # Relevés HTTP (A0, A2, A3, A5, A8)
@@ -63,39 +64,52 @@ HAI704I-TP3/
 │
 ├── hotel/                                      # Serveur REST fournisseur (port 8081+, JPA/H2)
 │   ├── pom.xml
-│   └── src/main/
-│       ├── resources/application.properties
-│       └── java/fr/umontpellier/hai704i/hotel/
-│           ├── HotelApplication.java
-│           ├── domain/                         # Modèle métier, ports & exceptions (sans Spring Web)
-│           ├── persistence/                    # Dépôts mémoire + entités/adaptateurs JPA/H2
-│           └── web/                            # Contrôleurs REST, DTOs, Auth & RFC 9457
+│   └── src/
+│       ├── main/
+│       │   ├── resources/application.properties
+│       │   └── java/fr/umontpellier/hai704i/hotel/
+│       │       ├── HotelApplication.java
+│       │       ├── domain/                     # Modèle métier, ports & exceptions (sans Spring Web)
+│       │       ├── persistence/                # Dépôts mémoire + entités/adaptateurs JPA/H2
+│       │       └── web/                        # Contrôleurs REST, DTOs, Auth & RFC 9457
+│       └── test/java/fr/umontpellier/hai704i/hotel/
+│           ├── domain/ReservationServiceTest.java
+│           ├── HotelApplicationTests.java
+│           └── ReservationControllerTests.java
 │
 ├── agence/                                     # Serveur REST intermédiaire (port 8091+)
 │   ├── pom.xml
-│   └── src/main/
-│       ├── resources/application.properties
-│       └── java/fr/umontpellier/hai704i/agence/
-│           ├── AgenceApplication.java
-│           ├── VerificationA4Runner.java
-│           ├── domain/                         # Logique métier, marge, modèles & ports
-│           ├── client/                         # Client RestClient & DTOs hôtel
-│           └── web/                            # Contrôleurs REST (/api/v1/offres, /reservations)
+│   └── src/
+│       ├── main/
+│       │   ├── resources/application.properties
+│       │   └── java/fr/umontpellier/hai704i/agence/
+│       │       ├── AgenceApplication.java
+│       │       ├── VerificationA4Runner.java
+│       │       ├── domain/                     # Logique métier, marge, modèles & ports
+│       │       ├── client/                     # Client RestClient & DTOs hôtel
+│       │       └── web/                        # Contrôleurs REST & AgenceExceptionHandler (RFC 9457)
+│       └── test/java/fr/umontpellier/hai704i/agence/
+│           ├── domain/AgenceServiceTest.java
+│           └── AgenceApplicationTests.java
 │
 └── comparateur/                                # Client final (CLI par défaut + GUI Swing)
     ├── pom.xml
-    └── src/main/
-        ├── resources/application.properties
-        └── java/fr/umontpellier/hai704i/comparateur/
-            ├── ComparateurApplication.java
-            ├── ComparateurRunner.java          # Mode A7 (--comparateur.mode=a7)
-            ├── domain/                         # Agrégation, tri par prix et ports
-            ├── client/                         # Client RestClient vers les agences
-            ├── cli/                            # Console interactive (A8, par défaut)
-            │   └── ConsoleComparateur.java
-            └── gui/                            # Interface graphique Swing (Partie F - Bonus)
-                ├── GuiRunner.java
-                └── SwingUI.java
+    └── src/
+        ├── main/
+        │   ├── resources/application.properties
+        │   └── java/fr/umontpellier/hai704i/comparateur/
+        │       ├── ComparateurApplication.java
+        │       ├── ComparateurRunner.java      # Mode A7 (--comparateur.mode=a7)
+        │       ├── domain/                     # Agrégation, tri par prix et ports
+        │       ├── client/                     # Client RestClient vers les agences
+        │       ├── cli/                        # Console interactive (A8, par défaut)
+        │       │   └── ConsoleComparateur.java
+        │       └── gui/                        # Interface graphique Swing (Partie F - Bonus)
+        │           ├── GuiRunner.java
+        │           └── SwingUI.java
+        └── test/java/fr/umontpellier/hai704i/comparateur/
+            ├── domain/ComparateurServiceTest.java
+            └── ComparateurApplicationTests.java
 ```
 
 ---
