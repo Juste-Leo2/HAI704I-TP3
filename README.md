@@ -27,6 +27,10 @@ La vidéo complète de démonstration (2 Hôtels, 2 Agences, Comparateur CLI et 
 - **Outils :** `curl` (`curl.exe` sous Windows PowerShell) et Bruno (pour les requêtes A0).
 - **IDE utilisé :** [Antigravity IDE](https://antigravity.google/product/antigravity-ide/).
 - **Spring Boot :** `4.1.2` (`hotel/`) et `4.1.3` (`agence/`, `comparateur/`).
+- **Dépendances par module (Spring Initializr → Maven) :**
+  - `hotel/` : Spring Web (`spring-boot-starter-webmvc`), Validation (`spring-boot-starter-validation`), Spring Data JPA (`spring-boot-starter-data-jpa`), H2 Database (`h2` en `runtime` et `spring-boot-h2console`).
+  - `agence/` : Spring Web (`spring-boot-starter-webmvc`), Validation (`spring-boot-starter-validation`), HTTP Client (`spring-boot-starter-restclient`).
+  - `comparateur/` : HTTP Client (`spring-boot-starter-restclient`).
 
 ```powershell
 # Vérification rapide de l'environnement
@@ -106,6 +110,14 @@ Exécuter dans l'ordre depuis la racine du dépôt :
 cd hotel       ; .\mvnw.cmd test ; cd ..
 cd agence      ; .\mvnw.cmd test ; cd ..
 cd comparateur ; .\mvnw.cmd test ; cd ..
+```
+
+Pour lancer uniquement les **tests unitaires métier (sans réseau ni base)** :
+
+```powershell
+cd hotel       ; .\mvnw.cmd test -Dtest=ReservationServiceTest ; cd ..
+cd agence      ; .\mvnw.cmd test -Dtest=AgenceServiceTest ; cd ..
+cd comparateur ; .\mvnw.cmd test -Dtest=ComparateurServiceTest ; cd ..
 ```
 
 ---
