@@ -60,3 +60,14 @@ Transfer-Encoding: chunked
 Date: Sat, 05 Dec 2026 14:22:14 GMT
 
 {"detail":"Content-Type 'text/plain;charset=UTF-8' is not supported.","instance":"/api/v1/reservations","status":415,"title":"Unsupported Media Type"}
+
+A3 : 400 Bad Request (corps JSON illisible)
+curl -i -X POST "http://localhost:8081/api/v1/reservations" -H "Content-Type: application/json" -H "X-Agency-Id: agence1" -H "X-Agency-Secret: secret123" -d "{json-invalide"
+
+HTTP/1.1 400 
+Content-Type: application/problem+json
+Transfer-Encoding: chunked
+Date: Sun, 06 Dec 2026 10:05:57 GMT
+Connection: close
+
+{"detail":"Failed to read request","instance":"/api/v1/reservations","status":400,"title":"Bad Request"}
